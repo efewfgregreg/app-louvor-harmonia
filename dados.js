@@ -1,5 +1,5 @@
 // Tudo que lê ou grava no Firebase e no Cloudinary fica aqui.
-// A estrutura dos dados é a mesma da versão anterior.
+// As músicas e as pastas têm a mesma estrutura de sempre; cultos, membros e grupos são novos.
 const Dados = (() => {
   const CLOUD_NAME = "duezqryny", UPLOAD_PRESET = "ml_default";
   firebase.initializeApp({
@@ -11,29 +11,39 @@ const Dados = (() => {
     messagingSenderId: "779206372812",
     appId: "1:779206372812:web:006ee8e474bf2d8cf0c169"
   });
-  const raiz = () => firebase.database().ref("usuarios/" + firebase.auth().currentUser.uid);
-  const rep = () => raiz().child("repertorio"), cat = () => raiz().child("configuracoes/categorias"), esc_ = () => raiz().child("escalas");
+  // "acessos/<conta>" diz de quem é o repertório que a conta do grupo pode ver. Sem isso, a conta é dona do próprio repertório.
+  let dono = "", admin = false;
+  const raiz = () => firebase.database().ref("usuarios/" + dono);
+  const em = (pasta, id) => id ? raiz().child(pasta).child(id) : raiz().child(pasta);
+  const criar = async (pasta, v) => { const r = em(pasta).push(); await r.set(v); return r.key; };
+  const REP = "repertorio", CAT = "configuracoes/categorias", CUL = "cultos", MEM = "membros", GRU = "grupos";
   return {
-    iniciar(aoMusicas, aoPastas, aoErro) {
-      firebase.auth().onAuthStateChanged(u => {
+    iniciar(aoMudar, aoErro) {
+      firebase.auth().onAuthStateChanged(async u => {
         if (!u) { location.href = "login.html"; return; }
-        rep().on("value", s => aoMusicas(s.val() || {}), aoErro);
-        cat().on("value", s => aoPastas(s.val() || { adoracao: { nome: "ADORAÇÃO", fixada: true }, celebracao: { nome: "CELEBRAÇÃO", fixada: true } }), aoErro);
+        let de = null; try { de = (await firebase.database().ref("acessos/" + u.uid).once("value")).val(); } catch {}
+        dono = de || u.uid; admin = !de;
+        const d = { admin }, chegou = new Set();
+        const ouvir = (nome, pasta, acerta = v => v) => em(pasta).on("value", s => { d[nome] = acerta(s.val() || {}); chegou.add(nome); if (chegou.size === 5) aoMudar({ ...d }); }, aoErro);
+        ouvir("musicas", REP);
+        ouvir("pastas", CAT, v => Object.keys(v).length || !admin ? v : { adoracao: { nome: "ADORAÇÃO", fixada: true }, celebracao: { nome: "CELEBRAÇÃO", fixada: true } });
+        ouvir("cultos", CUL, v => { for (const k in v) v[k].itens = Object.values(v[k].itens || []); return v; });
+        ouvir("membros", MEM); ouvir("grupos", GRU);
       });
     },
-    conta: () => firebase.auth().currentUser?.email || "",
-    nova: h => rep().push(h),
-    atualizar: (id, h) => rep().child(id).update(h),
-    varios: mapa => rep().update(mapa),               // { "id/campo": valor }
-    apagar: id => rep().child(id).remove(),
-    restaurar: (id, h) => rep().child(id).set(h),
-    criarPasta: nome => cat().child("cat_" + Date.now()).set({ nome, fixada: true }),
-    mudarPasta: (id, d) => cat().child(id).update(d),
-    apagarPasta: id => cat().child(id).remove(),
-    cultos: async () => (await esc_().once("value")).val() || {},
-    salvarCulto: c => esc_().push(c),
-    apagarCulto: id => esc_().child(id).remove(),
-    aoVivo: h => raiz().child("aoVivo").set({ hino: h, timestamp: Date.now() }),
+    conta: () => firebase.auth().currentUser?.email || "", convite: () => new URL("login.html", location.href).href,
+    nova: h => criar(REP, h),
+    atualizar: (id, h) => em(REP, id).update(h),
+    varios: mapa => em(REP).update(mapa),               // { "id/campo": valor }
+    apagar: id => em(REP, id).remove(),
+    restaurar: (id, h) => em(REP, id).set(h),
+    criarPasta: (nome, grupo) => em(CAT, "cat_" + Date.now()).set({ nome, grupo: grupo || "", fixada: true }),
+    mudarPasta: (id, d) => em(CAT, id).update(d),
+    apagarPasta: id => em(CAT, id).remove(),
+    novoCulto: c => criar(CUL, c), mudarCulto: (id, d) => em(CUL, id).update(d), apagarCulto: id => em(CUL, id).remove(),
+    novoMembro: m => criar(MEM, m), mudarMembro: (id, d) => em(MEM, id).update(d), tirarMembro: id => em(MEM, id).remove(),
+    novoGrupo: g => criar(GRU, g), mudarGrupo: (id, d) => em(GRU, id).update(d), apagarGrupo: id => em(GRU, id).remove(),
+    aoVivo: h => admin && raiz().child("aoVivo").set({ hino: h, timestamp: Date.now() }),
     async enviarAudio(arquivo) {
       const f = new FormData(); f.append("file", arquivo); f.append("upload_preset", UPLOAD_PRESET);
       const r = await fetch(`https://api.cloudinary.com/v1_1/${CLOUD_NAME}/video/upload`, { method: "POST", body: f });

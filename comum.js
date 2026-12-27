@@ -45,3 +45,30 @@ const memoria = {
   ler(k, d = null) { try { return localStorage.getItem(k) ?? d; } catch { return d; } },
   gravar(k, v) { try { localStorage.setItem(k, v); } catch {} }
 };
+// Data local em AAAA-MM-DD
+const isoDia = (mais = 0) => { const d = new Date(); d.setDate(d.getDate() + mais); return [d.getFullYear(), d.getMonth() + 1, d.getDate()].map(n => String(n).padStart(2, "0")).join("-"); };
+
+/* ---------- Letra em slides, usada no palco e no arquivo do Holyrics ---------- */
+const chave = s => semAcento(s).toLowerCase().replace(/[^a-z0-9]/g, "");
+const temTexto = s => (s || "").trim() !== "";
+function semCabecalho(linhas, h) { // muitas letras começam repetindo nome e artista
+  const l = [...linhas]; let n = 0;
+  while (l.length && n < 4 && (l[0].trim() === "" || /^-{3,}$/.test(l[0].trim()) || [chave(h.nome), chave(h.artista)].includes(chave(l[0])))) { l.shift(); n++; }
+  return l.length ? l : linhas;
+}
+// Três traços separam os slides; sem eles, cada slide leva duas linhas da mesma estrofe
+function slidesDe(h) {
+  const t = ((temTexto(h.letra) ? h.letra : h.letraLeitura) || "").replace(/\r/g, ""), b = [];
+  if (/^\s*---+\s*$/m.test(t)) t.split(/^\s*---+\s*$/m).forEach(x => { const l = x.split("\n").filter(temTexto); if (l.length) b.push(l); });
+  else { let g = []; const fecha = () => { if (g.length) b.push(g); g = []; }; semCabecalho(t.split("\n"), h).forEach(l => { if (!temTexto(l)) fecha(); else { g.push(l); if (g.length === 2) fecha(); } }); fecha(); }
+  return b;
+}
+// Formato "Holyrics File JSON": uma lista de músicas, e cada parágrafo da letra é um slide
+function paraHolyrics(lista) {
+  return lista.map(h => {
+    const m = { title: titulo(h.nome) }, tom = lerTom(h.tomCantor) || lerTom(h.tom);
+    if (temTexto(h.artista)) m.artist = titulo(h.artista); if (tom) m.key = tom; if (+h.bpm) m.bpm = +h.bpm;
+    m.lyrics = { paragraphs: slidesDe(h).map(l => ({ text: l.map(x => x.replace(RE_ACORDE, "").replace(/\s+/g, " ").trim()).filter(Boolean).join("\n") })).filter(p => p.text) };
+    return m;
+  }).filter(m => m.lyrics.paragraphs.length);
+}

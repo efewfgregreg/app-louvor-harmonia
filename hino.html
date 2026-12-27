@@ -97,7 +97,7 @@ header,.modos,footer{transition:opacity .25s}
 </footer>
 <div style="position:fixed;width:1px;height:1px;opacity:0;pointer-events:none"><div id="yt"></div></div>
 <audio id="audio" preload="metadata"></audio>
-<script src="comum.js?v=2"></script>
+<script src="comum.js?v=3"></script>
 <script>
 const $ = id => document.getElementById(id), area = $("area"), audio = $("audio");
 const dentro = parent !== window;
@@ -107,15 +107,8 @@ if (!["scroll", "slide", "reading"].includes(modo)) modo = "scroll";
 if (!(letra >= 0 && letra < 4)) letra = 1; if (!(vel >= 1 && vel <= 10)) vel = 3;
 
 /* ---------- Letra ---------- */
-const chave = s => semAcento(s).toLowerCase().replace(/[^a-z0-9]/g, "");
-const temTexto = s => (s || "").trim() !== "";
 // Usa a versão com cifras; se ela não existir, usa a letra comum (e vice-versa)
 const fonte = prefereLeitura => ((prefereLeitura ? (temTexto(h.letraLeitura) ? h.letraLeitura : h.letra) : (temTexto(h.letra) ? h.letra : h.letraLeitura)) || "").replace(/\r/g, "");
-function semCabecalho(linhas) { // muitas letras começam repetindo nome e artista
-  const l = [...linhas]; let n = 0;
-  while (l.length && n < 4 && (l[0].trim() === "" || /^-{3,}$/.test(l[0].trim()) || [chave(h.nome), chave(h.artista)].includes(chave(l[0])))) { l.shift(); n++; }
-  return l.length ? l : linhas;
-}
 function linhaHtml(l, cifras) {
   if (!cifras) return esc(l.replace(RE_ACORDE, "").trim());
   if (!l.match(RE_ACORDE)) return esc(l.trim());
@@ -123,12 +116,7 @@ function linhaHtml(l, cifras) {
   for (let i = 1; i < p.length; i += 2) s += `<span class="par"><b>${esc(transporAcorde(p[i], passos))}</b>${esc(p[i + 1] || " ")}</span>`;
   return s;
 }
-function montarSlides() {
-  const t = fonte(false), b = [];
-  if (/^\s*---+\s*$/m.test(t)) t.split(/^\s*---+\s*$/m).forEach(x => { const l = x.split("\n").filter(temTexto); if (l.length) b.push(l); });
-  else { let g = []; const fecha = () => { if (g.length) b.push(g); g = []; }; semCabecalho(t.split("\n")).forEach(l => { if (!temTexto(l)) fecha(); else { g.push(l); if (g.length === 2) fecha(); } }); fecha(); }
-  return b;
-}
+const montarSlides = () => slidesDe(h);
 const TAM = { scroll: ["clamp(20px,3.4vmin + 6px,40px)", "clamp(24px,4.4vmin + 8px,54px)", "clamp(30px,6vmin + 8px,72px)", "clamp(36px,8vmin + 8px,96px)"], slide: ["min(5vw + 8px,7vh)", "min(6.2vw + 8px,9vh)", "min(7.4vw + 8px,11vh)", "min(9vw + 8px,14vh)"], reading: ["16px", "19px", "23px", "28px"] };
 
 function desenhar(manter) {
@@ -137,7 +125,7 @@ function desenhar(manter) {
   document.body.className = (modo === "slide" ? "modo-slides " : "") + (comCifra ? "" : "sem-cifra");
   document.querySelectorAll("[data-modo]").forEach(b => { b.classList.toggle("on", b.dataset.modo === modo); b.setAttribute("aria-pressed", b.dataset.modo === modo); });
   $("nome").textContent = titulo(h.nome);
-  $("info").textContent = titulo(h.artista) + (fila.length > 1 ? ` · ${ind + 1} de ${fila.length}` : "");
+  $("info").textContent = (h.cantor ? h.cantor + " canta" : titulo(h.artista)) + (fila.length > 1 ? ` · ${ind + 1} de ${fila.length}` : "");
   $("ant").hidden = $("prox").hidden = fila.length < 2; $("ant").disabled = ind === 0; $("prox").disabled = ind === fila.length - 1;
   const cifras = !!fonte(false).match(RE_ACORDE);
   $("cifras").hidden = !cifras || modo === "reading"; $("cifras").classList.toggle("on", comCifra);
@@ -148,10 +136,10 @@ function desenhar(manter) {
   const f = TAM[modo][letra];
   if (modo === "slide") { slides = montarSlides(); slide = Math.min(slide, slides.length - 1); pintarSlide(); }
   else if (modo === "reading") {
-    const g = semCabecalho(t.split("\n").filter(l => !/^\s*---+\s*$/.test(l))).join("\n").split(/\n\s*\n/).filter(temTexto);
+    const g = semCabecalho(t.split("\n").filter(l => !/^\s*---+\s*$/.test(l)), h).join("\n").split(/\n\s*\n/).filter(temTexto);
     area.innerHTML = `<div class="leitura" style="font-size:${f}">${g.map(e => `<p>${e.split("\n").filter(temTexto).map(l => `<span class="l">${linhaHtml(l, false)}</span>`).join("")}</p>`).join("")}</div>`;
   } else {
-    area.innerHTML = `<div class="rolagem" style="font-size:${f}">${semCabecalho(t.split("\n")).filter(l => temTexto(l) && !/^\s*---+\s*$/.test(l)).map(l => `<div class="linha">${linhaHtml(l, comCifra)}</div>`).join("")}</div>`;
+    area.innerHTML = `<div class="rolagem" style="font-size:${f}">${semCabecalho(t.split("\n"), h).filter(l => temTexto(l) && !/^\s*---+\s*$/.test(l)).map(l => `<div class="linha">${linhaHtml(l, comCifra)}</div>`).join("")}</div>`;
   }
   area.scrollTop = manter ? topo : 0; focar();
 }
@@ -199,7 +187,9 @@ setInterval(() => usandoYt && andar(), 500);
   b.onpointerdown = e => { b.setPointerCapture(e.pointerId); ir(e); b.onpointermove = ir; }; b.onpointerup = b.onpointercancel = () => b.onpointermove = null; }
 
 /* ---------- Abrir e trocar de música ---------- */
-function abrir(i) { ind = i; h = fila[i] || null; passos = 0; slide = 0; pararRolagem(); if (h) prepararSom(); desenhar(); if (dentro && h) memoria.gravar("hino_atual", JSON.stringify(h)); }
+// Quando o culto já diz quem canta, as cifras abrem no tom dessa pessoa
+function passosDoCantor() { const a = lerTom(h?.tom), b = lerTom(h?.tomCantor); if (!a || !b) return 0; const d = (NOTAS.indexOf(b.replace("m", "")) - NOTAS.indexOf(a.replace("m", "")) + 12) % 12; return d > 6 ? d - 12 : d; }
+function abrir(i) { ind = i; h = fila[i] || null; passos = passosDoCantor(); slide = 0; pararRolagem(); if (h) prepararSom(); desenhar(); if (dentro && h) memoria.gravar("hino_atual", JSON.stringify(h)); }
 function trocar(d) { if (fila[ind + d]) abrir(ind + d); }
 const cor = c => /^#[0-9a-f]{6}$/i.test(c || "") && document.documentElement.style.setProperty("--cor", c);
 function doArmazenamento() { try { const x = JSON.parse(memoria.ler("hino_atual", "null")); fila = x ? [x] : []; } catch { fila = []; } abrir(0); }

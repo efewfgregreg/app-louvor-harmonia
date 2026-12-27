@@ -13,33 +13,37 @@
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@400;600;700;800&family=Oswald:wght@500;600&display=swap">
-<link rel="stylesheet" href="style.css?v=2">
+<link rel="stylesheet" href="style.css?v=3">
 </head>
 <body>
 <div id="app">
   <aside class="lado">
     <div class="marca"><i class="fas fa-music"></i><b>Harmonia</b></div>
     <nav class="menu" aria-label="Principal">
+      <button data-ver="inicio"><i class="fas fa-house"></i><span>Início</span></button>
       <button data-ver="musicas"><i class="fas fa-music"></i><span>Músicas</span></button>
-      <button data-ver="setlist"><i class="fas fa-list-ol"></i><span>Setlist</span><em data-n-setlist></em></button>
+      <button data-ver="cultos"><i class="fas fa-calendar-days"></i><span>Cultos</span></button>
       <button data-ver="ensaio"><i class="fas fa-headphones"></i><span>Ensaio</span></button>
       <button data-ver="ajustes"><i class="fas fa-sliders"></i><span>Ajustes</span></button>
     </nav>
     <div class="lado-pastas">
-      <header><h2>Pastas</h2><button class="ic" data-ac="nova-pasta" aria-label="Nova pasta"><i class="fas fa-plus"></i></button></header>
+      <header><h2>Pastas</h2><button class="ic" data-ac="nova-pasta" data-pode aria-label="Nova pasta"><i class="fas fa-plus"></i></button></header>
       <div id="pastas-lado"></div>
     </div>
   </aside>
 
   <main>
-    <section class="ver" id="v-musicas">
+    <section class="ver" id="v-inicio"></section>
+
+    <section class="ver" id="v-musicas" hidden>
       <header class="topo">
         <div class="marca so-cel"><i class="fas fa-music"></i><b>Harmonia</b></div>
         <label class="busca"><i class="fas fa-search"></i>
           <input id="busca" type="search" placeholder="Buscar música, artista ou letra" autocomplete="off" aria-label="Buscar">
         </label>
-        <button class="bt cheio so-pc" data-ac="nova"><i class="fas fa-plus"></i> Nova música</button>
+        <button class="bt cheio so-pc" data-ac="nova" data-pode><i class="fas fa-plus"></i> Nova música</button>
       </header>
+      <div id="sel-musicas"></div>
       <div class="chips so-cel" id="chips"></div>
       <div class="linha-info">
         <h1 id="lista-titulo">Todas as músicas</h1><span id="lista-n"></span>
@@ -51,17 +55,7 @@
       <ul class="lista" id="lista"></ul>
     </section>
 
-    <section class="ver" id="v-setlist" hidden>
-      <header class="cab"><div><h1>Setlist</h1><p id="set-info"></p></div>
-        <button class="ic" data-ac="menu-setlist" aria-label="Mais opções do setlist"><i class="fas fa-ellipsis-vertical"></i></button></header>
-      <div class="acoes" id="set-acoes">
-        <button class="bt cheio" data-ac="palco-setlist"><i class="fas fa-expand"></i> Abrir no palco</button>
-        <button class="bt" data-ac="salvar-culto"><i class="fas fa-bookmark"></i> Salvar culto</button>
-        <button class="bt" data-ac="whatsapp"><i class="fab fa-whatsapp"></i> Enviar</button>
-      </div>
-      <ul class="lista" id="lista-set"></ul>
-      <button class="bt largo" data-ac="cultos"><i class="fas fa-clock-rotate-left"></i> Cultos salvos</button>
-    </section>
+    <section class="ver" id="v-cultos" hidden></section>
 
     <section class="ver" id="v-ensaio" hidden>
       <div id="ensaio-vazio" class="vazio"><i class="fas fa-headphones"></i><h2>Nenhuma música tocando</h2><p>Escolha uma música na lista para ensaiar com repetição de trecho, velocidade e metrônomo.</p><button class="bt cheio" data-ver="musicas">Escolher música</button></div>
@@ -70,7 +64,7 @@
           <div class="capa grande" id="en-capa"></div>
           <div id="yt-caixa" hidden><div id="yt"></div></div>
           <div class="agora-txt"><h1 id="en-nome"></h1><p id="en-artista"></p>
-            <div class="selos"><span class="tom" id="en-tom"></span><button class="bt" data-ac="palco-atual"><i class="fas fa-expand"></i> Abrir no palco</button></div></div>
+            <div class="selos"><span class="tom" id="en-tom"></span><button class="bt" data-ac="palco-atual"><i class="fas fa-align-left"></i> Abrir a letra</button></div></div>
         </div>
         <div class="tempo"><span data-t-agora>0:00</span><div class="barra" data-barra tabindex="0" role="slider" aria-label="Posição da música"><i class="cheia"></i><i class="trecho"></i><b class="ma">A</b><b class="mb">B</b></div><span data-t-fim>0:00</span></div>
         <div class="transporte">
@@ -94,10 +88,13 @@
 
     <section class="ver" id="v-ajustes" hidden>
       <header class="cab"><h1>Ajustes</h1></header>
-      <div class="bloco"><h2>Pastas</h2><div id="pastas-ajuste"></div><button class="bt" data-ac="nova-pasta"><i class="fas fa-plus"></i> Nova pasta</button></div>
+      <div class="bloco"><h2>Quem é você</h2><p>O aplicativo destaca os hinos que você canta. Fica guardado só neste aparelho.</p><button class="bt" data-ac="quem-sou"><i class="fas fa-user"></i> <span id="sou"></span></button></div>
+      <div class="bloco"><h2>Grupos</h2><div id="grupos"></div><button class="bt" data-ac="novo-grupo" data-pode><i class="fas fa-plus"></i> Novo grupo</button></div>
+      <div class="bloco"><h2>Pessoas</h2><div id="equipe"></div><button class="bt" data-ac="nova-pessoa" data-pode><i class="fas fa-user-plus"></i> Adicionar pessoa</button></div>
+      <div class="bloco"><h2>Pastas</h2><div id="pastas-ajuste"></div><button class="bt" data-ac="nova-pasta" data-pode><i class="fas fa-plus"></i> Nova pasta</button></div>
       <div class="bloco"><h2>Cor do aplicativo</h2><div class="cores" id="cores"></div></div>
       <div class="bloco"><h2>Repertório</h2><div id="resumo" class="resumo"></div></div>
-      <div class="bloco"><h2>Conta</h2><p id="conta"></p><button class="bt" data-ac="sair"><i class="fas fa-right-from-bracket"></i> Sair da conta</button></div>
+      <div class="bloco"><h2>Conta</h2><p id="conta"></p><p id="acesso"></p><button class="bt" data-ac="convidar" data-pode><i class="fab fa-whatsapp"></i> Enviar o link ao grupo</button> <button class="bt" data-ac="sair"><i class="fas fa-right-from-bracket"></i> Sair da conta</button></div>
     </section>
   </main>
 
@@ -117,14 +114,15 @@
       <div class="tempo so-pc"><span data-t-agora>0:00</span><div class="barra" data-barra><i class="cheia"></i><i class="trecho"></i></div><span data-t-fim>0:00</span></div>
     </div>
     <div class="p-fim so-pc">
-      <button class="bt" data-ac="palco-atual"><i class="fas fa-expand"></i> Palco</button>
+      <button class="bt" data-ac="palco-atual"><i class="fas fa-align-left"></i> Letra</button>
       <label class="vol"><i class="fas fa-volume-high"></i><input type="range" id="volume" min="0" max="100" value="100" aria-label="Volume"></label>
     </div>
   </footer>
 
   <nav class="baixo so-cel" aria-label="Principal">
+    <button data-ver="inicio"><i class="fas fa-house"></i>Início</button>
     <button data-ver="musicas"><i class="fas fa-music"></i>Músicas</button>
-    <button data-ver="setlist"><i class="fas fa-list-ol"></i>Setlist<em data-n-setlist></em></button>
+    <button data-ver="cultos"><i class="fas fa-calendar-days"></i>Cultos</button>
     <button data-ver="ensaio"><i class="fas fa-headphones"></i>Ensaio</button>
     <button data-ver="ajustes"><i class="fas fa-sliders"></i>Ajustes</button>
   </nav>
@@ -144,7 +142,7 @@
         <label>Pasta<select id="f-pasta"></select></label>
         <label>Link do YouTube<input id="f-video" inputmode="url" placeholder="Cole o link aqui" autocomplete="off"></label>
         <label class="arquivo"><i class="fas fa-file-audio"></i><span id="f-audio-txt">Escolher áudio (MP3)</span><input id="f-audio" type="file" accept="audio/*"></label>
-        <label class="marcar"><input id="f-setlist" type="checkbox"> Colocar no setlist</label>
+        <label class="marcar"><input id="f-setlist" type="checkbox"> Colocar no próximo culto</label>
       </div>
       <div data-painel="letra" hidden><label>Letra<textarea id="f-leitura" placeholder="Cole a letra completa aqui. Deixe uma linha em branco entre as estrofes."></textarea></label>
         <p class="dica">Só com esta letra o palco e os slides já funcionam.</p></div>
@@ -158,6 +156,11 @@
   </form>
 </dialog>
 
+<dialog id="d-escolher" class="grande"><div class="escolha"><header><h2>Adicionar hinos</h2><button type="button" class="ic" data-ac="fechar-escolha" aria-label="Fechar"><i class="fas fa-xmark"></i></button></header>
+  <label class="busca"><i class="fas fa-search"></i><input id="e-busca" type="search" placeholder="Buscar hino ou artista" autocomplete="off" aria-label="Buscar hino"></label><div id="e-lista"></div><footer><button class="bt cheio" id="e-ok" data-ac="fechar-escolha">Pronto</button></footer></div></dialog>
+
+<dialog id="d-culto"><form id="form-culto" novalidate><h2 id="c-titulo"></h2><label>Nome do culto<input id="c-nome" autocomplete="off" placeholder="Culto da Família"></label><div class="dupla"><label>Data<input id="c-data" type="date"></label><label>Hora<input id="c-hora" type="time"></label></div><label>Grupo<select id="c-grupo"></select></label><footer><button type="button" class="bt" data-ac="fechar-culto">Cancelar</button><button class="bt cheio">Salvar</button></footer></form></dialog>
+
 <dialog id="d-ok"><form method="dialog"><h2 id="ok-titulo"></h2><p id="ok-texto"></p><input id="ok-campo" autocomplete="off" hidden><footer><button class="bt" value="nao" formnovalidate>Cancelar</button><button class="bt cheio" id="ok-sim" value="sim"></button></footer></form></dialog>
 
 <iframe id="palco" title="Palco" allow="fullscreen; autoplay; screen-wake-lock" hidden></iframe>
@@ -169,9 +172,9 @@
 <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
 <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
 <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
-<script src="comum.js?v=2"></script>
-<script src="dados.js?v=2"></script>
+<script src="comum.js?v=3"></script>
+<script src="dados.js?v=3"></script>
 <!--/DADOS-->
-<script src="app.js?v=2"></script>
+<script src="app.js?v=3"></script>
 </body>
 </html>

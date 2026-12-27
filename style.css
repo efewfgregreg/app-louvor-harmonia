@@ -73,7 +73,7 @@ main{padding:0 16px calc(var(--baixo) + var(--pl) + 90px + env(safe-area-inset-b
 .bt:disabled{opacity:.5}
 .link{color:var(--cor);font-weight:700;text-decoration:underline;text-underline-offset:3px;min-height:32px;font-size:15px}
 
-/* Setlist e ajustes */
+/* Cultos e ajustes */
 .cab{display:flex;align-items:flex-start;justify-content:space-between;padding:calc(18px + env(safe-area-inset-top)) 0 14px}
 .cab h1{font:600 30px/1.1 var(--tit)}
 .cab p{color:var(--txt2);margin-top:4px}
@@ -135,9 +135,6 @@ main{padding:0 16px calc(var(--baixo) + var(--pl) + 90px + env(safe-area-inset-b
 .baixo button{flex:1;position:relative;display:grid;place-content:center;justify-items:center;gap:4px;font-size:13px;font-weight:700;color:var(--txt2)}
 .baixo i{font-size:19px}
 [data-ver].on{color:var(--cor)}
-em[data-n-setlist]{font:800 12px/18px var(--corpo);min-width:18px;padding:0 5px;border-radius:9px;background:var(--cor);color:#071013;text-align:center}
-em[data-n-setlist]:empty{display:none}
-.baixo em{position:absolute;top:6px;left:calc(50% + 7px)}
 .flutua{position:fixed;z-index:15;right:16px;bottom:calc(var(--baixo) + var(--pl) + env(safe-area-inset-bottom) + 16px);width:56px;height:56px;border-radius:18px;background:var(--cor);color:#071013;font-size:21px;box-shadow:0 6px 20px #0008}
 
 /* Janelas */
@@ -250,5 +247,66 @@ dialog[open]{animation:sobe .2s ease-out}
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 .lista .vazio{display:grid;margin:0}
-#lista-set .ic{width:36px}
-@media (min-width:900px){#lista-set .ic{width:44px}.lista .tom{margin-right:8px}.ferramentas .grupo .bt{padding:0 12px}.ferramentas .bt i{flex:none}}
+#lista-culto .ic{width:36px}
+@media (min-width:900px){#lista-culto .ic{width:44px}.lista .tom{margin-right:8px}.ferramentas .grupo .bt{padding:0 12px}.ferramentas .bt i{flex:none}}
+
+/* Início, cultos e equipe */
+.sub{font:600 18px var(--tit);margin:26px 0 6px}
+.destaque{background:var(--sup);border-radius:20px;padding:18px 16px 16px;margin-bottom:8px}
+.destaque .q{color:var(--cor);font-weight:800}
+.destaque>h2{font:600 30px/1.15 var(--tit);margin-top:2px}
+.nome-culto{color:var(--txt2);margin-bottom:10px}
+.destaque .lista li{margin:0}
+.destaque .lista li+li{border-color:var(--linha)}
+.destaque .lista li:hover{background:none}
+.destaque .m{min-height:62px}
+.destaque .txt b{font-size:18px}
+.destaque .acoes{margin:14px 0 0}
+.voce{color:var(--cor)!important;font-weight:800}
+.quem-sou{width:100%;display:flex;align-items:center;gap:14px;text-align:left;border:1px solid var(--linha);border-radius:16px;padding:12px 16px;margin-bottom:12px;color:var(--txt2);font-size:14px}
+.quem-sou span{flex:1}.quem-sou b{display:block;color:var(--txt);font-size:16px}.quem-sou i:first-child{color:var(--cor);font-size:20px}
+.grupos button{border:1px solid var(--linha);background:none}.grupos .on{background:var(--txt);color:#0d0f12;border-color:var(--txt)}
+#grupos,#c-grupo{margin-bottom:0}#grupos{margin-bottom:14px}
+#form-culto select{width:100%;background:var(--fundo);border:1px solid var(--linha);border-radius:11px;min-height:48px;padding:10px 13px;font-size:16px;color:var(--txt)}
+#menu-corpo .tom-l #g-lider{width:160px}
+.culto-l,.membro{width:100%;display:flex;align-items:center;gap:14px;text-align:left;padding:10px 0;min-height:64px;border-bottom:1px solid #1b1f25}
+.culto-l>i,.membro>i{color:var(--txt2);font-size:14px;padding-right:6px}
+.dia{flex:none;width:52px;height:52px;border-radius:12px;background:var(--sup2);display:grid;place-content:center;text-align:center;font-size:13px;color:var(--txt2);line-height:1.2}
+.dia b{font:600 21px/1 var(--tit);color:var(--txt)}
+.dia.hoje{background:var(--cor);color:#071013}.dia.hoje b{color:inherit}
+.cab .cresce{flex:1;padding-right:8px}
+#v-cultos .cab{align-items:center;gap:6px}
+#v-cultos .cab>.ic:first-child{margin-left:-10px}
+#v-cultos .cab .cresce h1{font-size:25px}
+.quem{flex:none;max-width:38vw;min-height:40px;padding:0 11px;border-radius:10px;background:var(--sup2);font-weight:700;font-size:14px;display:flex;align-items:center;gap:8px;overflow:hidden;white-space:nowrap}
+.quem b{color:var(--cor);font:600 16px var(--tit)}
+#equipe{margin-bottom:14px}
+.nota{color:var(--txt2);font-size:14px;padding:4px 10px 12px}
+#menu-corpo h3{font:700 14px var(--corpo);color:var(--txt2);padding:14px 10px 2px;margin:0;border-top:1px solid var(--linha)}
+.tom-l,.poder{display:flex;align-items:center;gap:14px;min-height:56px;padding:4px 10px}
+.tom-l span,.poder span{flex:1;font-weight:700}
+.tom-l select{width:112px;min-height:46px;border-radius:11px;background:var(--fundo);border:1px solid var(--linha);padding:0 12px;font-weight:700}
+.poder small{display:block;font-weight:400;color:var(--txt2);font-size:14px}
+.poder input{appearance:none;flex:none;width:50px;height:30px;border-radius:15px;background:#3a414c;position:relative;cursor:pointer;transition:background .15s;margin:0}
+.poder input::after{content:"";position:absolute;left:3px;top:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:translate .15s}
+.poder input:checked{background:var(--cor)}.poder input:checked::after{translate:20px}
+.poder input:disabled{opacity:.45;cursor:default}
+#menu-corpo .largo{margin-top:12px}
+.escolha{display:flex;flex-direction:column;height:100%}
+.escolha header{display:flex;justify-content:space-between;align-items:center;padding:12px 8px 6px 20px}
+.escolha h2,#form-culto h2{font:600 22px var(--tit)}
+.escolha .busca{margin:0 20px 8px;flex:none;background:var(--fundo)}
+#e-lista{flex:1;overflow:auto;padding:0 20px}
+.esc-l{width:100%;display:flex;align-items:center;gap:14px;text-align:left;min-height:60px;border-bottom:1px solid var(--linha)}
+.esc-l>i{font-size:21px;color:var(--txt2)}.esc-l.on>i{color:var(--cor)}
+.escolha footer{padding:12px 20px calc(12px + env(safe-area-inset-bottom));display:grid}
+#form-culto{padding:22px 20px calc(18px + env(safe-area-inset-bottom));display:grid;gap:15px}
+#form-culto label{display:grid;gap:6px;font-size:14px;font-weight:700;color:var(--txt2)}
+#form-culto input{width:100%;background:var(--fundo);border:1px solid var(--linha);border-radius:11px;min-height:48px;padding:10px 13px;font-size:16px;color:var(--txt)}
+#form-culto footer{display:flex;gap:10px}#form-culto footer .bt{flex:1}
+@media (max-width:899px){.baixo button{font-size:12px}#lista-culto .num{width:18px}}
+@media (min-width:900px){.destaque{max-width:760px;padding:24px}.culto-l,.quem-sou{max-width:760px}.culto-l:hover{background:var(--sup)}}
+#lista-culto .m{min-height:54px}
+.passos{margin:0;padding:6px 14px 6px 32px;color:var(--txt2);font-size:15px;display:grid;gap:6px}
+.passos li::marker{color:var(--cor);font-weight:800}
+.grupos i{font-size:12px;margin-right:4px}
