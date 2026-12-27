@@ -208,11 +208,11 @@ addEventListener("message", e => { if (e.source !== parent || e.data?.tipo !== "
 // Aberta sozinha em outra janela (telão), acompanha a música escolhida na tela principal
 addEventListener("storage", e => { if (e.key === "tema_cor") cor(e.newValue); if (e.key === "hino_atual" && !dentro) doArmazenamento(); });
 cor(memoria.ler("tema_cor"));
-if (dentro) parent.postMessage("palco-pronto", location.origin === "null" ? "*" : location.origin); else doArmazenamento();
+if (dentro) parent.postMessage("palco-pronto", self.origin === "null" ? "*" : self.origin); else doArmazenamento();
 
 /* ---------- Botões, teclado e gestos ---------- */
 const liga = (id, f) => $(id).onclick = f;
-liga("sair", () => dentro ? parent.postMessage("palco-fechar", location.origin === "null" ? "*" : location.origin) : location.href = "index.html");
+liga("sair", () => dentro ? parent.postMessage("palco-fechar", self.origin === "null" ? "*" : self.origin) : location.href = "index.html");
 liga("ant", () => trocar(-1)); liga("prox", () => trocar(1)); liga("tocar", tocar); liga("s-ant", () => passarSlide(-1)); liga("s-prox", () => passarSlide(1));
 liga("rola", rolar);
 const mudaVel = d => { vel = Math.min(10, Math.max(1, vel + d)); $("vel").textContent = vel; memoria.gravar("stage_scrollSpeed", vel); };

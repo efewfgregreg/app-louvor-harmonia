@@ -221,7 +221,7 @@ function fecharPalco() { const p = $("#palco"); if (p.hidden) return; p.hidden =
 addEventListener("popstate", fecharPalco);
 addEventListener("message", e => {
   const p = $("#palco"); if (e.source !== p.contentWindow || !filaPalco) return;
-  if (e.data === "palco-pronto") { p.contentWindow.postMessage(filaPalco, location.origin === "null" ? "*" : location.origin); p.focus(); }
+  if (e.data === "palco-pronto") { p.contentWindow.postMessage(filaPalco, self.origin === "null" ? "*" : self.origin); p.focus(); }
   if (e.data === "palco-fechar") { if (voltaPalco) history.back(); fecharPalco(); }
 });
 
