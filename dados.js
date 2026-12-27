@@ -11,7 +11,7 @@ const Dados = (() => {
     messagingSenderId: "779206372812",
     appId: "1:779206372812:web:006ee8e474bf2d8cf0c169"
   });
-  // "acessos/<conta>" diz de quem é o repertório que a conta do grupo pode ver. Sem isso, a conta é dona do próprio repertório.
+  // "acessos/<conta>" = { dono, admin } diz qual repertório a conta abre e se ela pode mudar. Sem isso, a conta é dona do próprio repertório.
   let dono = "", admin = false;
   const raiz = () => firebase.database().ref("usuarios/" + dono);
   const em = (pasta, id) => id ? raiz().child(pasta).child(id) : raiz().child(pasta);
@@ -22,7 +22,7 @@ const Dados = (() => {
       firebase.auth().onAuthStateChanged(async u => {
         if (!u) { location.href = "login.html"; return; }
         let de = null; try { de = (await firebase.database().ref("acessos/" + u.uid).once("value")).val(); } catch {}
-        dono = de || u.uid; admin = !de;
+        dono = de?.dono || u.uid; admin = !de || de.admin === true;
         const d = { admin }, chegou = new Set();
         const ouvir = (nome, pasta, acerta = v => v) => em(pasta).on("value", s => { d[nome] = acerta(s.val() || {}); chegou.add(nome); if (chegou.size === 5) aoMudar({ ...d }); }, aoErro);
         ouvir("musicas", REP);
