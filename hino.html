@@ -1,624 +1,243 @@
 <!DOCTYPE html>
-<html lang="pt-br">
+<html lang="pt-BR">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Harmonia - Player</title>
-    <link rel="stylesheet" href="style.css">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-    <style>
-        /* --- ESTRUTURA GERAL --- */
-        body { 
-            overflow: hidden; background: #000; color: #fff; height: 100vh; margin: 0; font-family: 'Nunito Sans', sans-serif;
-        }
-
-        /* Fundo "Aurora" (Apenas para modo Palco) */
-        .aurora-bg {
-            position: absolute; width: 100%; height: 100%; top: 0; left: 0;
-            background: radial-gradient(circle at 50% 100%, #111 0%, #000 90%); 
-            z-index: -1; transition: opacity 0.5s;
-        }
-
-        #stage-container { display: flex; flex-direction: column; height: 100vh; position: relative; }
-
-        /* HEADER */
-        .stage-header {
-            display: flex; align-items: center; justify-content: space-between; padding: 20px 30px; z-index: 100;
-            background: linear-gradient(to bottom, rgba(0,0,0,0.9), transparent); position: absolute; top:0; width: 100%; box-sizing: border-box;
-            transition: all 0.3s;
-        }
-        .header-info h2 { margin: 0; font-family: 'Oswald'; text-transform: uppercase; letter-spacing: 2px; font-size: 1.4rem; color: #fff; text-shadow: 0 0 10px rgba(0,188,212,0.5); }
-
-        /* --- ÁREA DE CONTEÚDO --- */
-        #lyrics-area {
-            flex: 1; height: 100vh; position: relative; overflow: hidden;
-            display: flex; align-items: center; justify-content: center;
-        }
-
-        /* === MODO 1: SCROLL (PALCO) === */
-        .mode-scroll {
-            display: block !important; overflow-y: auto !important; text-align: center;
-            -webkit-mask-image: linear-gradient(transparent 5%, black 20%, black 80%, transparent 95%);
-            mask-image: linear-gradient(transparent 5%, black 20%, black 80%, transparent 95%);
-            padding: 50vh 20px; box-sizing: border-box; scrollbar-width: none;
-        }
-        .mode-scroll::-webkit-scrollbar { display: none; }
-        
-        .lyric-line {
-            line-height: 1.4; font-weight: 800; color: rgba(255,255,255,0.2);
-            transition: all 0.4s ease; margin-bottom: 30px; max-width: 1200px; margin-left: auto; margin-right: auto;
-            text-transform: uppercase; letter-spacing: -1px; transform: scale(0.95); filter: blur(2px);
-        }
-        .lyric-line.active-line { color: #fff; transform: scale(1.05); filter: blur(0); text-shadow: 0 0 30px rgba(255,255,255,0.3); }
-
-        /* === MODO 2: SLIDE (PROJEÇÃO) === */
-        .mode-slide {
-            width: 100%; padding: 100px 40px 140px 40px; box-sizing: border-box;
-            display: flex; align-items: center; justify-content: center; height: 100%;
-        }
-        .slide-block { display: none; text-align: center; width: 100%; animation: slideIn 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
-        .slide-block.active-slide { display: block; }
-        .slide-text {
-            font-weight: 800; line-height: 1.6; text-transform: uppercase;
-            text-shadow: 0 10px 40px rgba(0,0,0,0.9); white-space: pre-wrap; max-width: 1400px; margin: 0 auto;
-        }
-        @keyframes slideIn { from { opacity: 0; transform: scale(0.95) translateY(30px); } to { opacity: 1; transform: scale(1) translateY(0); } }
-
-        /* === MODO 3: LEITURA (LIMPO) === */
-        .mode-reading {
-            display: block !important; 
-            overflow-y: auto !important; 
-            background-color: #000; /* Fundo preto total */
-            padding: 80px 20px 50px 20px; /* Menos padding embaixo pois footer some */
-            box-sizing: border-box;
-            text-align: center; 
-        }
-        
-        .reading-container {
-            max-width: 600px; 
-            margin: 0 auto;
-            text-align: left; 
-        }
-
-        .reading-line {
-            line-height: 1.8;
-            color: #e0e0e0;
-            margin-bottom: 8px;
-            font-weight: 400;
-            font-family: 'Nunito Sans', sans-serif; 
-            white-space: pre-wrap;
-        }
-        
-        .reading-empty-line { height: 20px; }
-
-        .chord { display: block; font-size: 60%; color: var(--primary-color); margin-bottom: 8px; font-family: 'Oswald'; opacity: 1; font-weight: normal; letter-spacing: 1px; }
-
-        /* --- CONTROLES FLUTUANTES --- */
-        .stage-controls {
-            position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%);
-            background: rgba(15, 15, 15, 0.98); backdrop-filter: blur(20px);
-            padding: 10px 20px; border-radius: 60px; border: 1px solid rgba(255,255,255,0.1);
-            box-shadow: 0 20px 60px rgba(0,0,0,0.9); display: flex; align-items: center; gap: 15px; z-index: 200;
-            transition: transform 0.3s ease, opacity 0.3s ease;
-        }
-        .control-section { display: flex; align-items: center; gap: 8px; }
-        .divider { width: 1px; height: 35px; background: rgba(255,255,255,0.1); }
-        
-        .btn-stage {
-            background: transparent; border: none; color: #777; width: 45px; height: 45px; border-radius: 50%;
-            cursor: pointer; font-size: 1.2rem; transition: 0.3s; display: flex; align-items: center; justify-content: center;
-        }
-        .btn-stage:hover { color: #fff; background: rgba(255,255,255,0.1); }
-        
-        .btn-play-music { width: 55px; height: 55px; background: var(--primary-color); color: #000; font-size: 1.4rem; box-shadow: 0 0 25px rgba(0,188,212,0.3); border-radius: 50%; transition: 0.2s; border:none; cursor: pointer; display: flex; align-items: center; justify-content: center; }
-        .btn-play-music:hover { transform: scale(1.1); box-shadow: 0 0 40px rgba(0,188,212,0.5); }
-        
-        .btn-nav-slide { width: 55px; height: 55px; border-radius: 50%; border: 2px solid rgba(255,255,255,0.15); background: rgba(255,255,255,0.05); color: #fff; font-size: 1.4rem; cursor: pointer; transition: 0.2s; }
-        .btn-nav-slide:hover { background: var(--primary-color); border-color: var(--primary-color); color: #000; transform: scale(1.1); }
-        
-        .mini-progress { width: 70px; height: 4px; background: #333; border-radius: 2px; overflow: hidden; cursor: pointer; display: flex; margin-bottom: 3px; }
-        .mini-progress-bar { width: 0%; height: 100%; background: var(--primary-color); }
-        .btn-active { color: #fff; background: #ff9800; box-shadow: 0 0 20px rgba(255, 152, 0, 0.4); border: none; }
-        
-        #controls-scroll { display: flex; align-items: center; gap: 8px; }
-        #controls-slide { display: none; align-items: center; gap: 15px; background: rgba(0,0,0,0.3); padding: 5px 15px; border-radius: 30px; }
-        
-        input[type=range] { width: 80px; accent-color: var(--primary-color); cursor: pointer; height: 4px; }
-        .tone-box b { font-size: 1.4rem; color: var(--primary-color); font-family: 'Oswald'; }
-        .bpm-box { display: flex; align-items: center; gap: 8px; background: rgba(255,255,255,0.05); padding: 6px 14px; border-radius: 20px; }
-        .led { width: 8px; height: 8px; background: #444; border-radius: 50%; transition: 0.1s; }
-        .led.flash { background: #ff4444; box-shadow: 0 0 15px #ff4444; transform: scale(1.4); }
-
-        #media-engine { display: none; }
-        
-        /* === ESTILOS ESPECÍFICOS PARA O MODO LIMPO (LEITURA) === */
-        /* Esconde o rodapé inteiro */
-        body.clean-interface .stage-controls { display: none !important; }
-        
-        /* Esconde elementos do topo, exceto o botão de voltar */
-        body.clean-interface .header-info,
-        body.clean-interface .bpm-box,
-        body.clean-interface #btn-cifras-toggle { display: none !important; }
-        
-        /* Deixa o header transparente e permite clicar através dele */
-        body.clean-interface .stage-header { 
-            background: transparent; 
-            pointer-events: none; 
-            box-shadow: none;
-        }
-        
-        /* O botão de voltar precisa continuar clicável e visível */
-        body.clean-interface .stage-header a.btn-stage {
-            pointer-events: auto;
-            background: rgba(20, 20, 20, 0.7);
-            backdrop-filter: blur(5px);
-            width: 45px; height: 45px;
-            display: flex; align-items: center; justify-content: center;
-            border-radius: 50%;
-            border: 1px solid rgba(255,255,255,0.1);
-        }
-
-        /* NOVO: Botão de PLAY discreto no canto superior direito para o Modo Leitura */
-        #btn-play-reading {
-            display: none; /* Escondido por padrão */
-            position: fixed; top: 20px; right: 30px;
-            background: rgba(20, 20, 20, 0.7);
-            backdrop-filter: blur(5px);
-            width: 45px; height: 45px;
-            border-radius: 50%; border: 1px solid rgba(255,255,255,0.1);
-            color: #fff; font-size: 1.2rem;
-            z-index: 5000; cursor: pointer; align-items: center; justify-content: center;
-            transition: 0.2s;
-        }
-        #btn-play-reading:hover { transform: scale(1.1); border-color: var(--primary-color); color: var(--primary-color); }
-        body.clean-interface #btn-play-reading { display: flex; } /* Aparece só no modo leitura */
-
-        /* Botão para SAIR do modo leitura no canto inferior direito */
-        #btn-exit-reading {
-            display: none; 
-            position: fixed; bottom: 30px; right: 30px;
-            background: rgba(20, 20, 20, 0.8); color: #fff;
-            padding: 10px 20px; border-radius: 30px;
-            border: 1px solid rgba(255,255,255,0.1);
-            font-size: 0.8rem; font-weight: bold;
-            z-index: 5000; cursor: pointer; transition: 0.2s;
-        }
-        #btn-exit-reading:hover { border-color: #fff; }
-        body.clean-interface #btn-exit-reading { display: block; }
-
-        @media (max-width: 768px) {
-            .stage-controls { width: 90%; justify-content: space-between; gap: 5px; bottom: 20px; padding: 10px 15px; }
-            .btn-stage { width: 38px; height: 38px; font-size: 1rem; }
-            .mini-progress { width: 50px; }
-            .tone-box b { font-size: 1.2rem; }
-            .reading-container { padding: 0 10px; }
-            /* Ajustes Mobile dos botões novos */
-            #btn-play-reading { top: 15px; right: 15px; width: 38px; height: 38px; font-size: 1rem; }
-            #btn-exit-reading { bottom: 20px; right: 20px; padding: 10px 15px; font-size: 0.75rem; }
-        }
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Harmonia - Palco</title>
+<meta name="theme-color" content="#000000">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@400;600;700;800&family=Oswald:wght@500;600&display=swap">
+<style>
+:root{--cor:#00bcd4;--tit:'Oswald','Arial Narrow',sans-serif;color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html,body{height:100%;margin:0}
+body{background:#000;color:#fff;font:16px/1.45 'Nunito Sans',system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden;-webkit-tap-highlight-color:transparent}
+button{background:none;border:0;color:inherit;font:inherit;cursor:pointer;padding:0;touch-action:manipulation}
+:focus-visible{outline:2px solid var(--cor);outline-offset:2px}
+.ic{flex:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-size:18px;color:#c3cad3}
+.ic:disabled{opacity:.3}.ic.on{background:var(--cor);color:#071013}
+header{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:4px;padding:calc(6px + env(safe-area-inset-top)) 8px 6px}
+header h1{font:600 19px/1.2 var(--tit);margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+header small{color:#aab2bd;font-size:14px;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dir{display:flex}
+.modos{display:flex;background:#16191e;border-radius:12px;padding:3px;margin:2px 16px 0}
+.modos button{flex:1;height:40px;border-radius:9px;font-weight:700;font-size:15px;color:#aab2bd}
+.modos .on{background:#2c323a;color:#fff}
+#area{flex:1;overflow-y:auto;position:relative;scrollbar-width:none}
+#area::-webkit-scrollbar{display:none}
+.rolagem{text-align:center;padding:32vh 18px 45vh}
+.linha{font-weight:800;line-height:1.25;margin:0 auto .75em;max-width:22em;color:#7f8894;transition:color .25s;text-wrap:balance}
+.linha.foco{color:#fff}
+.leitura{max-width:640px;margin:0 auto;padding:22px 20px 80px;line-height:1.65}
+.leitura p{margin:0 0 1.1em}.leitura .l{display:block}
+.slides{height:100%;display:grid;place-items:center;text-align:center;padding:12px 20px}
+.slides div{font-weight:800;line-height:1.3;text-transform:uppercase;text-wrap:balance;max-width:24em}
+.slides .l{display:block}
+/* cifra em cima da sílaba */
+.par{display:inline-flex;flex-direction:column;align-items:flex-start;vertical-align:bottom;white-space:pre}
+.par b{font:600 .62em/1.35 var(--tit);color:var(--cor);text-transform:none;min-height:1.35em;padding-right:.35em}
+.sem-cifra .par b{display:none}
+.nada{height:100%;display:grid;place-content:center;justify-items:center;text-align:center;gap:8px;padding:24px;color:#aab2bd}
+.nada i{font-size:32px;color:var(--cor)}.nada h2{margin:0;color:#fff;font:600 22px var(--tit)}
+footer{background:#121519;padding:10px 12px calc(10px + env(safe-area-inset-bottom));display:grid;gap:8px}
+.f1,.f2{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.tocar{flex:none;width:52px;height:52px;border-radius:50%;background:var(--cor);color:#071013;font-size:20px}
+.tempo{flex:1;font-size:14px;color:#aab2bd;font-variant-numeric:tabular-nums}
+.barra{height:22px;position:relative;cursor:pointer;touch-action:none}
+.barra::before,.barra i{content:"";position:absolute;left:0;top:9px;height:5px;border-radius:3px;background:#2c323a}
+.barra::before{width:100%}.barra i{width:0;background:var(--cor)}
+.g{display:flex;align-items:center;gap:2px;background:#1f2329;border-radius:12px;height:48px}
+.g>span{min-width:46px;text-align:center;font:600 19px/1.1 var(--tit)}
+.g>span small{display:block;font:600 13px/1.1 'Nunito Sans',sans-serif;color:#aab2bd}
+#g-tom>span{color:var(--cor)}
+#g-tom .vazio-t{font:700 13px/1.1 'Nunito Sans',sans-serif;color:#aab2bd}
+.passa{flex:1;height:56px;border-radius:14px;background:#1f2329;font-size:20px}
+.passa:disabled{opacity:.3}
+#n-slide{min-width:74px;text-align:center;font-weight:800}
+@media(max-width:759px){.f2{gap:8px}.f2 .g{flex:0 1 auto}.f2 .ic{width:34px}.f2 .g>span{min-width:32px}.f2 #vel{min-width:18px!important}}
+/* No telão, os botões somem depois de alguns segundos e voltam ao tocar ou mexer o mouse */
+.telao header,.telao .modos,.telao footer{opacity:0;pointer-events:none}
+header,.modos,footer{transition:opacity .25s}
+.modo-slides header,.modo-slides .modos,.modo-slides footer{position:absolute;left:0;right:0;z-index:2}
+.modo-slides header{top:0;background:#000c}.modo-slides .modos{top:calc(62px + env(safe-area-inset-top))}.modo-slides footer{bottom:0}
+.modo-slides.telao{cursor:none}
+@media(min-width:760px){
+  header{padding-inline:20px}
+  .modos{position:absolute;top:calc(8px + env(safe-area-inset-top));left:50%;translate:-50%;width:340px;margin:0;z-index:3}
+  .modo-slides .modos{left:50%;right:auto;top:calc(8px + env(safe-area-inset-top))}
+  header h1{max-width:calc(50vw - 260px)}
+  footer{display:flex;align-items:center;gap:22px;padding-inline:24px}
+  .f1{flex:1}.f2{flex:none}.f-slides{flex:none;width:260px;order:2}.f2{order:3}
+}
+@media(max-height:480px) and (max-width:950px){footer{padding-block:4px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
 </head>
 <body>
-    <div class="aurora-bg" id="bg-effect"></div> 
-    
-    <div id="stage-container">
-        <header class="stage-header" id="top-header">
-            <div style="display: flex; align-items: center; gap: 20px;">
-                <a href="index.html" class="btn-stage" title="Voltar"><i class="fas fa-arrow-left"></i></a>
-                <div class="header-info">
-                    <h2 id="song-title">--</h2>
-                    <span id="song-artist" style="font-size:0.8rem; color:#888;">ARTISTA</span>
-                </div>
-            </div>
-            
-            <div style="display:flex; gap:15px; align-items:center;">
-                <button id="btn-cifras-toggle" onclick="toggleCifras()" class="btn-stage" title="Mostrar/Esconder Cifras (Tecla C)" style="width:auto; padding:0 15px; border-radius:20px; font-size:0.8rem; gap:8px; border:1px solid rgba(255,255,255,0.1);">
-                    <i class="fas fa-guitar"></i> <span id="txt-cifra-status">CIFRAS ON</span>
-                </button>
+<header>
+  <button class="ic" id="sair" aria-label="Voltar"><i class="fas fa-arrow-left"></i></button>
+  <div><h1 id="nome"></h1><small id="info"></small></div>
+  <div class="dir">
+    <button class="ic" id="ant" aria-label="Música anterior"><i class="fas fa-backward-step"></i></button>
+    <button class="ic" id="prox" aria-label="Próxima música"><i class="fas fa-forward-step"></i></button>
+    <button class="ic" id="cheia" aria-label="Tela cheia"><i class="fas fa-maximize"></i></button>
+  </div>
+</header>
+<div class="modos"><button data-modo="scroll">Rolagem</button><button data-modo="slide">Slides</button><button data-modo="reading">Leitura</button></div>
+<div id="area" tabindex="-1"></div>
+<footer>
+  <div class="f1"><button class="tocar" id="tocar" aria-label="Tocar ou pausar"><i class="fas fa-play"></i></button>
+    <div class="tempo"><div class="barra" id="barra"><i id="cheio"></i></div><span id="tempo">0:00 / 0:00</span></div></div>
+  <div class="f1 f-slides" id="c-slides"><button class="passa" id="s-ant" aria-label="Slide anterior"><i class="fas fa-chevron-left"></i></button><span id="n-slide"></span><button class="passa" id="s-prox" aria-label="Próximo slide"><i class="fas fa-chevron-right"></i></button></div>
+  <div class="f2">
+    <div class="g" id="g-tom"><button class="ic" id="tom-" aria-label="Baixar meio tom"><i class="fas fa-minus"></i></button><span id="tom"></span><button class="ic" id="tom+" aria-label="Subir meio tom"><i class="fas fa-plus"></i></button></div>
+    <div class="g" id="g-rola"><button class="ic" id="rola" aria-label="Rolar sozinho"><i class="fas fa-angles-down"></i></button><button class="ic" id="v-" aria-label="Mais devagar"><i class="fas fa-minus"></i></button><span id="vel" style="min-width:24px"></span><button class="ic" id="v+" aria-label="Mais rápido"><i class="fas fa-plus"></i></button></div>
+    <div class="g"><button class="ic" id="cifras" aria-label="Mostrar ou esconder cifras"><i class="fas fa-guitar"></i></button><button class="ic" id="letra" aria-label="Tamanho da letra"><i class="fas fa-text-height"></i></button></div>
+  </div>
+</footer>
+<div style="position:fixed;width:1px;height:1px;opacity:0;pointer-events:none"><div id="yt"></div></div>
+<audio id="audio" preload="metadata"></audio>
+<script src="comum.js?v=2"></script>
+<script>
+const $ = id => document.getElementById(id), area = $("area"), audio = $("audio");
+const dentro = parent !== window;
+let fila = [], ind = 0, h = null, modo = memoria.ler("stage_viewMode", "scroll"), letra = +memoria.ler("stage_fontIndex", 1), vel = +memoria.ler("stage_scrollSpeed", 3);
+let passos = 0, slides = [], slide = 0, comCifra = true, rolando = null, yt = null, usandoYt = false;
+if (!["scroll", "slide", "reading"].includes(modo)) modo = "scroll";
+if (!(letra >= 0 && letra < 4)) letra = 1; if (!(vel >= 1 && vel <= 10)) vel = 3;
 
-                <div class="bpm-box" title="Metrônomo Visual">
-                    <div id="visual-metronome" class="led"></div>
-                    <span id="bpm-display" style="font-size: 0.8rem; font-weight: bold; color: #ccc;">--</span>
-                </div>
-            </div>
-        </header>
+/* ---------- Letra ---------- */
+const chave = s => semAcento(s).toLowerCase().replace(/[^a-z0-9]/g, "");
+const temTexto = s => (s || "").trim() !== "";
+// Usa a versão com cifras; se ela não existir, usa a letra comum (e vice-versa)
+const fonte = prefereLeitura => ((prefereLeitura ? (temTexto(h.letraLeitura) ? h.letraLeitura : h.letra) : (temTexto(h.letra) ? h.letra : h.letraLeitura)) || "").replace(/\r/g, "");
+function semCabecalho(linhas) { // muitas letras começam repetindo nome e artista
+  const l = [...linhas]; let n = 0;
+  while (l.length && n < 4 && (l[0].trim() === "" || /^-{3,}$/.test(l[0].trim()) || [chave(h.nome), chave(h.artista)].includes(chave(l[0])))) { l.shift(); n++; }
+  return l.length ? l : linhas;
+}
+function linhaHtml(l, cifras) {
+  if (!cifras) return esc(l.replace(RE_ACORDE, "").trim());
+  if (!l.match(RE_ACORDE)) return esc(l.trim());
+  const p = l.trim().split(RE_ACORDE); let s = p[0] ? `<span class="par"><b></b>${esc(p[0])}</span>` : "";
+  for (let i = 1; i < p.length; i += 2) s += `<span class="par"><b>${esc(transporAcorde(p[i], passos))}</b>${esc(p[i + 1] || " ")}</span>`;
+  return s;
+}
+function montarSlides() {
+  const t = fonte(false), b = [];
+  if (/^\s*---+\s*$/m.test(t)) t.split(/^\s*---+\s*$/m).forEach(x => { const l = x.split("\n").filter(temTexto); if (l.length) b.push(l); });
+  else { let g = []; const fecha = () => { if (g.length) b.push(g); g = []; }; semCabecalho(t.split("\n")).forEach(l => { if (!temTexto(l)) fecha(); else { g.push(l); if (g.length === 2) fecha(); } }); fecha(); }
+  return b;
+}
+const TAM = { scroll: ["clamp(20px,3.4vmin + 6px,40px)", "clamp(24px,4.4vmin + 8px,54px)", "clamp(30px,6vmin + 8px,72px)", "clamp(36px,8vmin + 8px,96px)"], slide: ["min(5vw + 8px,7vh)", "min(6.2vw + 8px,9vh)", "min(7.4vw + 8px,11vh)", "min(9vw + 8px,14vh)"], reading: ["16px", "19px", "23px", "28px"] };
 
-        <button id="btn-play-reading" onclick="toggleMusic()" title="Tocar / Pausar">
-            <i class="fas fa-play" id="reading-play-icon"></i>
-        </button>
+function desenhar(manter) {
+  if (!h) { area.innerHTML = `<div class="nada"><i class="fas fa-music"></i><h2>Nenhuma música aberta</h2><p>Escolha uma música na tela principal.</p></div>`; return; }
+  const topo = area.scrollTop, t = fonte(modo === "reading"), tom = lerTom(h.tom);
+  document.body.className = (modo === "slide" ? "modo-slides " : "") + (comCifra ? "" : "sem-cifra");
+  document.querySelectorAll("[data-modo]").forEach(b => { b.classList.toggle("on", b.dataset.modo === modo); b.setAttribute("aria-pressed", b.dataset.modo === modo); });
+  $("nome").textContent = titulo(h.nome);
+  $("info").textContent = titulo(h.artista) + (fila.length > 1 ? ` · ${ind + 1} de ${fila.length}` : "");
+  $("ant").hidden = $("prox").hidden = fila.length < 2; $("ant").disabled = ind === 0; $("prox").disabled = ind === fila.length - 1;
+  const cifras = !!fonte(false).match(RE_ACORDE);
+  $("cifras").hidden = !cifras || modo === "reading"; $("cifras").classList.toggle("on", comCifra);
+  $("g-tom").hidden = modo === "reading"; $("g-rola").hidden = modo !== "scroll"; $("c-slides").hidden = modo !== "slide";
+  $("tom").innerHTML = tom ? esc(transporTom(tom, passos)) + (passos ? `<small>era ${esc(tom)}</small>` : "") : passos ? (passos > 0 ? "+" : "−") + Math.abs(passos) / 2 : '<span class="vazio-t">Sem tom</span>';
+  $("tom-").disabled = $("tom+").disabled = !tom && !cifras; $("vel").textContent = vel;
+  if (!temTexto(t)) { area.innerHTML = `<div class="nada"><i class="fas fa-align-center"></i><h2>Esta música ainda não tem letra</h2><p>Volte, abra Editar e cole a letra na aba Letra.</p></div>`; slides = []; return contar(); }
+  const f = TAM[modo][letra];
+  if (modo === "slide") { slides = montarSlides(); slide = Math.min(slide, slides.length - 1); pintarSlide(); }
+  else if (modo === "reading") {
+    const g = semCabecalho(t.split("\n").filter(l => !/^\s*---+\s*$/.test(l))).join("\n").split(/\n\s*\n/).filter(temTexto);
+    area.innerHTML = `<div class="leitura" style="font-size:${f}">${g.map(e => `<p>${e.split("\n").filter(temTexto).map(l => `<span class="l">${linhaHtml(l, false)}</span>`).join("")}</p>`).join("")}</div>`;
+  } else {
+    area.innerHTML = `<div class="rolagem" style="font-size:${f}">${semCabecalho(t.split("\n")).filter(l => temTexto(l) && !/^\s*---+\s*$/.test(l)).map(l => `<div class="linha">${linhaHtml(l, comCifra)}</div>`).join("")}</div>`;
+  }
+  area.scrollTop = manter ? topo : 0; focar();
+}
+function pintarSlide() { area.innerHTML = `<div class="slides"><div style="font-size:${TAM.slide[letra]}">${slides[slide].map(l => `<span class="l">${linhaHtml(l, comCifra)}</span>`).join("")}</div></div>`; caber(); contar(); }
+function caber() { // diminui a letra se o slide não couber
+  const d = area.querySelector(".slides>div"); if (!d) return; let px = parseFloat(getComputedStyle(d).fontSize);
+  while (px > 16 && (d.scrollHeight > area.clientHeight * .78 || d.scrollWidth > area.clientWidth - 30)) { px *= .93; d.style.fontSize = px + "px"; }
+}
+function contar() { $("n-slide").textContent = slides.length ? `${slide + 1} de ${slides.length}` : "0"; $("s-ant").disabled = slide <= 0; $("s-prox").disabled = slide >= slides.length - 1; }
+function passarSlide(d) { const n = slide + d; if (modo !== "slide" || n < 0 || n >= slides.length) return; slide = n; pintarSlide(); }
+function focar() {
+  if (modo !== "scroll") return; const meio = area.getBoundingClientRect().top + area.clientHeight * .42; let m = null, dist = 1e9;
+  const ls = area.querySelectorAll(".linha"); ls.forEach(l => { const r = l.getBoundingClientRect(), x = Math.abs(meio - (r.top + r.height / 2)); if (x < dist) { dist = x; m = l; } });
+  ls.forEach(l => l.classList.toggle("foco", l === m));
+}
+area.addEventListener("scroll", focar, { passive: true });
+addEventListener("resize", () => modo === "slide" && slides.length ? pintarSlide() : focar());
 
-        <div id="lyrics-area" class="mode-scroll">
-            <div id="lyrics-content">Carregando...</div>
-        </div>
+/* ---------- Rolagem automática ---------- */
+function pararRolagem() { cancelAnimationFrame(rolando); rolando = null; $("rola").classList.remove("on"); }
+function rolar() {
+  if (rolando) return pararRolagem(); let y = area.scrollTop, ult = performance.now(); $("rola").classList.add("on");
+  const passo = agora => { if (Math.abs(area.scrollTop - y) > 3) y = area.scrollTop; y += Math.min(60, agora - ult) / 1000 * (6 + vel * 7); ult = agora; area.scrollTop = y; if (area.scrollTop + area.clientHeight >= area.scrollHeight - 2) return pararRolagem(); rolando = requestAnimationFrame(passo); };
+  rolando = requestAnimationFrame(passo);
+}
 
-        <footer class="stage-controls">
-            <div class="control-section">
-                <button onclick="toggleMusic()" id="btn-play-music" class="btn-play-music" title="Play/Pause/Replay">
-                    <i class="fas fa-play"></i>
-                </button>
-                <div style="display:flex; flex-direction:column; gap:2px;">
-                    <div class="mini-progress" onclick="seekAudio(event)" title="Progresso"><div id="progress-bar" class="mini-progress-bar"></div></div>
-                    <span id="time-display" style="font-size:0.6rem; color:#888;">0:00 / 0:00</span>
-                </div>
-            </div>
-            <div class="divider"></div>
+/* ---------- Som ---------- */
+const pos = () => usandoYt ? yt?.getCurrentTime?.() || 0 : audio.currentTime || 0, dur = () => (usandoYt ? yt?.getDuration?.() : audio.duration) || 0;
+const tocando = () => usandoYt ? yt?.getPlayerState?.() === 1 : !audio.paused;
+function andar() { const d = dur(), p = pos(); $("cheio").style.width = (d ? p / d * 100 : 0) + "%"; $("tempo").textContent = tempo(p) + " / " + tempo(d); $("tocar").firstElementChild.className = "fas " + (tocando() ? "fa-pause" : "fa-play"); }
+function prepararSom() {
+  audio.pause(); audio.removeAttribute("src"); audio.load(); yt?.stopVideo?.(); usandoYt = false;
+  if (h.audioUrl) audio.src = h.audioUrl;
+  else if (/^[\w-]{11}$/.test(h.videoID || "")) {
+    usandoYt = true;
+    if (yt?.cueVideoById) yt.cueVideoById(h.videoID);
+    else if (!window.onYouTubeIframeAPIReady) { window.onYouTubeIframeAPIReady = () => { const y = new YT.Player("yt", { playerVars: { playsinline: 1 }, events: { onReady: () => { yt = y; if (usandoYt) yt.cueVideoById(h.videoID); }, onStateChange: andar } }); }; const s = document.createElement("script"); s.src = "https://www.youtube.com/iframe_api"; document.head.append(s); }
+  }
+  $("tocar").disabled = !h.audioUrl && !usandoYt; andar();
+}
+function tocar() { if (usandoYt) tocando() ? yt.pauseVideo() : yt?.playVideo?.(); else if (audio.src) tocando() ? audio.pause() : audio.play().catch(() => {}); }
+audio.ontimeupdate = audio.onplay = audio.onpause = audio.onloadedmetadata = andar;
+setInterval(() => usandoYt && andar(), 500);
+{ const b = $("barra"), ir = e => { const r = b.getBoundingClientRect(), t = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)) * dur(); usandoYt ? yt?.seekTo?.(t, true) : dur() && (audio.currentTime = t); andar(); };
+  b.onpointerdown = e => { b.setPointerCapture(e.pointerId); ir(e); b.onpointermove = ir; }; b.onpointerup = b.onpointercancel = () => b.onpointermove = null; }
 
-            <div class="control-section">
-                <button onclick="toggleViewMode()" id="btn-mode-switch" class="btn-stage" title="Alternar: Rolagem / Slide / Leitura">
-                    <i class="fas fa-scroll"></i>
-                </button>
-            </div>
-            
-            <div class="control-section" id="section-nav-controls">
-                <div id="controls-scroll">
-                    <button onclick="toggleAutoScroll()" id="btn-scroll" class="btn-stage" title="Ligar Rolagem"><i class="fas fa-arrow-down"></i></button>
-                    <input type="range" id="scroll-speed" min="1" max="10" value="3" onchange="saveSettings()" title="Velocidade">
-                </div>
-                <div id="controls-slide">
-                    <button onclick="prevSlide()" class="btn-nav-slide" title="Anterior"><i class="fas fa-chevron-left"></i></button>
-                    <span id="slide-count" style="font-size:1.1rem; font-weight:bold; color:#fff; min-width:60px; text-align:center;">1/1</span>
-                    <button onclick="nextSlide()" class="btn-nav-slide" title="Próximo"><i class="fas fa-chevron-right"></i></button>
-                </div>
-                <div id="controls-reading" style="display:none;"></div>
-            </div>
-            
-            <div class="divider"></div>
+/* ---------- Abrir e trocar de música ---------- */
+function abrir(i) { ind = i; h = fila[i] || null; passos = 0; slide = 0; pararRolagem(); if (h) prepararSom(); desenhar(); if (dentro && h) memoria.gravar("hino_atual", JSON.stringify(h)); }
+function trocar(d) { if (fila[ind + d]) abrir(ind + d); }
+const cor = c => /^#[0-9a-f]{6}$/i.test(c || "") && document.documentElement.style.setProperty("--cor", c);
+function doArmazenamento() { try { const x = JSON.parse(memoria.ler("hino_atual", "null")); fila = x ? [x] : []; } catch { fila = []; } abrir(0); }
 
-            <div class="control-section">
-                <div class="tone-box" title="Tom"><b><span id="current-tone">--</span></b></div>
-                <div style="display:flex; flex-direction:column; gap:2px; margin-left:5px;">
-                    <button onclick="mudarTom(1)" class="btn-stage" style="width:25px; height:25px; font-size:0.7rem;"><i class="fas fa-plus"></i></button>
-                    <button onclick="mudarTom(-1)" class="btn-stage" style="width:25px; height:25px; font-size:0.7rem;"><i class="fas fa-minus"></i></button>
-                </div>
-                <button onclick="cycleFontSize()" class="btn-stage" style="margin-left:5px;" title="Tamanho Letra"><i class="fas fa-text-height"></i></button>
-            </div>
-        </footer>
-        
-        <button id="btn-exit-reading" onclick="toggleViewMode()">
-            <i class="fas fa-eye"></i> SAIR DA LEITURA
-        </button>
-    </div>
+addEventListener("message", e => { if (e.source !== parent || e.data?.tipo !== "fila") return; cor(e.data.cor); fila = e.data.fila; abrir(e.data.indice); });
+// Aberta sozinha em outra janela (telão), acompanha a música escolhida na tela principal
+addEventListener("storage", e => { if (e.key === "tema_cor") cor(e.newValue); if (e.key === "hino_atual" && !dentro) doArmazenamento(); });
+cor(memoria.ler("tema_cor"));
+if (dentro) parent.postMessage("palco-pronto", location.origin === "null" ? "*" : location.origin); else doArmazenamento();
 
-    <div id="media-engine"><div id="yt-player"></div><audio id="audio-player"></audio></div>
+/* ---------- Botões, teclado e gestos ---------- */
+const liga = (id, f) => $(id).onclick = f;
+liga("sair", () => dentro ? parent.postMessage("palco-fechar", location.origin === "null" ? "*" : location.origin) : location.href = "index.html");
+liga("ant", () => trocar(-1)); liga("prox", () => trocar(1)); liga("tocar", tocar); liga("s-ant", () => passarSlide(-1)); liga("s-prox", () => passarSlide(1));
+liga("rola", rolar);
+const mudaVel = d => { vel = Math.min(10, Math.max(1, vel + d)); $("vel").textContent = vel; memoria.gravar("stage_scrollSpeed", vel); };
+liga("v-", () => mudaVel(-1)); liga("v+", () => mudaVel(1));
+const mudaTom = d => { passos += d; if (Math.abs(passos) === 12) passos = 0; desenhar(true); };
+liga("tom-", () => mudaTom(-1)); liga("tom+", () => mudaTom(1));
+const mudaCifra = () => { comCifra = !comCifra; desenhar(true); }; liga("cifras", mudaCifra);
+liga("letra", () => { letra = (letra + 1) % 4; memoria.gravar("stage_fontIndex", letra); desenhar(true); });
+liga("cheia", () => { const d = document; (d.fullscreenElement ? d.exitFullscreen() : d.documentElement.requestFullscreen?.())?.catch?.(() => {}); });
+$("cheia").hidden = !document.documentElement.requestFullscreen;
+document.querySelector(".modos").onclick = e => { const m = e.target.dataset.modo; if (!m) return; modo = m; memoria.gravar("stage_viewMode", m); pararRolagem(); desenhar(); acordar(); };
+addEventListener("keydown", e => {
+  const t = { " ": tocar, ArrowRight: () => modo === "slide" && passarSlide(1), ArrowLeft: () => modo === "slide" && passarSlide(-1), PageDown: () => modo === "slide" ? passarSlide(1) : trocar(1), PageUp: () => modo === "slide" ? passarSlide(-1) : trocar(-1), Enter: () => modo === "scroll" && rolar(), c: mudaCifra, Escape: () => !document.fullscreenElement && $("sair").click() }[e.key];
+  if (!t || e.ctrlKey || e.metaKey || (e.target.tagName === "BUTTON" && (e.key === " " || e.key === "Enter"))) return; e.preventDefault(); t();
+});
+let some; function acordar() { document.body.classList.remove("telao"); clearTimeout(some); if (modo === "slide") some = setTimeout(() => modo === "slide" && document.body.classList.add("telao"), 3500); }
+addEventListener("pointermove", e => e.pointerType === "mouse" && acordar());
+let toque = null;
+area.addEventListener("pointerdown", e => toque = [e.clientX, e.clientY]);
+area.addEventListener("touchend", e => { if (!toque) return; const t = e.changedTouches[0], dx = t.clientX - toque[0], dy = t.clientY - toque[1]; toque = null; if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.5) passarSlide(dx < 0 ? 1 : -1); else if (Math.abs(dx) < 10 && Math.abs(dy) < 10) document.body.classList.contains("telao") ? acordar() : modo === "slide" && document.body.classList.add("telao"); });
+document.querySelector("footer").addEventListener("pointerdown", acordar); acordar();
 
-    <script>
-        const notas = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
-        const MAX_LINES_AUTO = 2; 
-        const MANUAL_SEPARATOR = "---"; 
-
-        let state = {
-            viewMode: localStorage.getItem('stage_viewMode') || 'scroll',
-            fontIndex: parseInt(localStorage.getItem('stage_fontIndex')) || 1,
-            scrollSpeed: parseInt(localStorage.getItem('stage_scrollSpeed')) || 3,
-            tomIndex: 0, originalTomIndex: 0, currentSlide: 0, slidesTotal: 0,
-            chordsVisible: true
-        };
-
-        let hino = null, letraOriginal = "", letraLeitura = "", scrollInterval, playerType = null, ytPlayerObj = null;
-        const fontSizes = ['4vh', '6vh', '8vh', '11vh']; 
-
-        window.onload = () => {
-            carregarHinoDoStorage();
-            
-            window.addEventListener('storage', (e) => {
-                if (e.key === 'hino_atual') { carregarHinoDoStorage(); }
-                if (e.key === 'tema_cor') { document.documentElement.style.setProperty('--primary-color', e.newValue); }
-            });
-
-            document.getElementById('lyrics-area').addEventListener('scroll', checkFocusLine);
-            document.getElementById('scroll-speed').addEventListener('input', updateSpeed);
-            window.addEventListener('resize', checkFocusLine);
-        };
-
-        function carregarHinoDoStorage() {
-            const data = localStorage.getItem('hino_atual');
-            if(!data) return;
-            hino = JSON.parse(data);
-
-            document.getElementById('song-title').innerText = hino.nome;
-            document.getElementById('song-artist').innerText = hino.artista;
-            document.getElementById('bpm-display').innerText = (hino.bpm || "--") + " BPM";
-            
-            letraOriginal = hino.letra || "";
-            letraLeitura = hino.letraLeitura || "";
-            
-            const tomSalvo = hino.tom ? hino.tom.toUpperCase() : "C";
-            state.originalTomIndex = notas.indexOf(tomSalvo) === -1 ? 0 : notas.indexOf(tomSalvo);
-            state.tomIndex = state.originalTomIndex;
-            
-            document.getElementById('scroll-speed').value = state.scrollSpeed;
-            applySettings();
-            carregarMidia();
-            if(hino.bpm) iniciarMetronomo(hino.bpm);
-        }
-
-        function toggleCifras() {
-            state.chordsVisible = !state.chordsVisible;
-            const btnTxt = document.getElementById('txt-cifra-status');
-            
-            if(state.chordsVisible) {
-                let styles = document.getElementById('dynamic-chord-style');
-                if(styles) styles.remove();
-                btnTxt.innerText = "CIFRAS ON";
-                btnTxt.style.color = "#fff";
-            } else {
-                let style = document.createElement('style');
-                style.id = 'dynamic-chord-style';
-                style.innerHTML = '.chord { display: none !important; }';
-                document.head.appendChild(style);
-                btnTxt.innerText = "CIFRAS OFF";
-                btnTxt.style.color = "#777";
-            }
-        }
-
-        function toggleViewMode() { 
-            if (state.viewMode === 'scroll') { state.viewMode = 'slide'; } 
-            else if (state.viewMode === 'slide') { state.viewMode = 'reading'; } 
-            else { state.viewMode = 'scroll'; }
-            saveSettings(); 
-            applySettings(); 
-        }
-
-        function applySettings() {
-            const area = document.getElementById('lyrics-area');
-            const btnMode = document.getElementById('btn-mode-switch');
-            const ctrlScroll = document.getElementById('controls-scroll');
-            const ctrlSlide = document.getElementById('controls-slide');
-            const ctrlReading = document.getElementById('controls-reading');
-            const btnCifras = document.getElementById('btn-cifras-toggle');
-            const bg = document.getElementById('bg-effect');
-
-            if(scrollInterval) clearInterval(scrollInterval);
-            scrollInterval = null;
-            document.getElementById('btn-scroll').classList.remove('btn-active');
-            
-            area.className = ''; 
-            document.body.classList.remove('clean-interface');
-
-            if(state.viewMode === 'scroll') {
-                area.classList.add('mode-scroll'); area.scrollTop = 0;
-                btnMode.innerHTML = '<i class="fas fa-scroll"></i>'; 
-                ctrlScroll.style.display = 'flex'; ctrlSlide.style.display = 'none'; ctrlReading.style.display = 'none';
-                btnCifras.style.visibility = 'visible'; bg.style.opacity = '1';
-                renderizarScroll();
-            } else if (state.viewMode === 'slide') {
-                area.classList.add('mode-slide');
-                btnMode.innerHTML = '<i class="fas fa-tv"></i>'; 
-                ctrlScroll.style.display = 'none'; ctrlSlide.style.display = 'flex'; ctrlReading.style.display = 'none';
-                btnCifras.style.visibility = 'visible'; bg.style.opacity = '1';
-                state.currentSlide = 0; 
-                renderizarSlide();
-            } else if (state.viewMode === 'reading') {
-                document.body.classList.add('clean-interface');
-                area.classList.add('mode-reading');
-                btnMode.innerHTML = '<i class="fas fa-book-open"></i>';
-                ctrlScroll.style.display = 'none'; ctrlSlide.style.display = 'none'; ctrlReading.style.display = 'block';
-                btnCifras.style.visibility = 'hidden'; bg.style.opacity = '0';
-                renderizarLeitura();
-            }
-            document.getElementById('current-tone').innerText = notas[state.tomIndex];
-        }
-
-        function renderizarLeitura() {
-            const container = document.getElementById('lyrics-content');
-            const readingSizes = ['1rem', '1.2rem', '1.5rem', '1.8rem'];
-            const size = readingSizes[state.fontIndex] || '1.2rem';
-            let html = `<div class="reading-container">`;
-
-            if (letraLeitura && letraLeitura.trim() !== "") {
-                const linhas = letraLeitura.split('\n');
-                linhas.forEach(l => {
-                    if (l.trim() === "") {
-                        html += `<div class="reading-empty-line"></div>`; 
-                    } else {
-                        html += `<div class="reading-line" style="font-size:${size}">${l}</div>`;
-                    }
-                });
-            } else {
-                const linhas = letraOriginal.split('\n');
-                linhas.forEach(l => {
-                    if (l.includes(MANUAL_SEPARATOR)) return; 
-                    if (l.trim() === "") {
-                        html += `<div class="reading-empty-line"></div>`; 
-                    } else {
-                        let linhaLimpa = l.replace(/\[.*?\]/g, "").trim();
-                        if(linhaLimpa !== "") {
-                            html += `<div class="reading-line" style="font-size:${size}">${linhaLimpa}</div>`;
-                        }
-                    }
-                });
-            }
-            html += `</div>`;
-            container.innerHTML = html;
-        }
-
-        function renderizarScroll() {
-            const container = document.getElementById('lyrics-content');
-            const diff = state.tomIndex - state.originalTomIndex;
-            const size = fontSizes[state.fontIndex]; 
-            let linhas = letraOriginal.split('\n');
-            let html = "";
-            linhas.forEach(l => {
-                if(l.trim() === "" || l.includes(MANUAL_SEPARATOR)) return; 
-                html += `<div class="lyric-line" style="font-size:${size}">${processarLinha(l, diff)}</div>`;
-            });
-            container.innerHTML = html;
-            setTimeout(checkFocusLine, 100);
-        }
-
-        function renderizarSlide() {
-            const container = document.getElementById('lyrics-content');
-            const diff = state.tomIndex - state.originalTomIndex;
-            const size = fontSizes[state.fontIndex]; 
-            let blocos = [];
-            if (letraOriginal.includes(MANUAL_SEPARATOR)) {
-                blocos = letraOriginal.split(MANUAL_SEPARATOR).map(b => b.trim()).filter(b => b !== "");
-            } else {
-                const linhasBrutas = letraOriginal.split('\n');
-                let blocoTemp = [];
-                linhasBrutas.forEach((linha) => {
-                    if (linha.trim() !== "") {
-                        blocoTemp.push(linha);
-                        if (blocoTemp.length >= MAX_LINES_AUTO) { blocos.push(blocoTemp.join('\n')); blocoTemp = []; }
-                    } else if (blocoTemp.length > 0) { blocos.push(blocoTemp.join('\n')); blocoTemp = []; }
-                });
-                if (blocoTemp.length > 0) blocos.push(blocoTemp.join('\n'));
-            }
-            state.slidesTotal = blocos.length;
-            if(state.currentSlide >= state.slidesTotal) state.currentSlide = 0;
-            let html = "";
-            blocos.forEach((bloco, idx) => {
-                let linhas = bloco.split('\n');
-                let blocoHtml = "";
-                linhas.forEach(l => { blocoHtml += `<div>${processarLinha(l, diff)}</div>`; });
-                let active = idx === state.currentSlide ? 'active-slide' : '';
-                html += `<div class="slide-block ${active}" id="slide-${idx}"><div class="slide-text" style="font-size:${size}">${blocoHtml}</div></div>`;
-            });
-            container.innerHTML = html;
-            updateSlideCounter();
-        }
-
-        function processarLinha(linha, diff) {
-            return linha.replace(/\[([A-G][#b]?)(.*?)\]/g, (match, nota, comp) => {
-                let idx = notas.indexOf(nota.toUpperCase());
-                if(idx === -1) return match;
-                let novoIdx = (idx + diff + 12) % 12;
-                return `<span class="chord">${notas[novoIdx]}${comp}</span>`;
-            });
-        }
-
-        function nextSlide() { if(state.currentSlide < state.slidesTotal - 1) { state.currentSlide++; updateSlideView(); } }
-        function prevSlide() { if(state.currentSlide > 0) { state.currentSlide--; updateSlideView(); } }
-        function updateSlideView() {
-            document.querySelectorAll('.slide-block').forEach(b => b.classList.remove('active-slide'));
-            document.getElementById(`slide-${state.currentSlide}`).classList.add('active-slide');
-            updateSlideCounter();
-        }
-        function updateSlideCounter() { document.getElementById('slide-count').innerText = `${state.currentSlide + 1}/${state.slidesTotal}`; }
-        function toggleAutoScroll() {
-            if(state.viewMode !== 'scroll') return;
-            const btn = document.getElementById('btn-scroll');
-            const area = document.getElementById('lyrics-area');
-            if(scrollInterval) { clearInterval(scrollInterval); scrollInterval = null; btn.classList.remove('btn-active'); } 
-            else { btn.classList.add('btn-active'); const delay = (11 - state.scrollSpeed) * 15; scrollInterval = setInterval(() => { area.scrollTop += 1; }, delay); }
-        }
-        function checkFocusLine() {
-            if(state.viewMode !== 'scroll') return;
-            const lines = document.querySelectorAll('.lyric-line');
-            const center = document.getElementById('lyrics-area').getBoundingClientRect().height / 2;
-            let closest = null, minDist = Infinity;
-            lines.forEach(l => {
-                const dist = Math.abs(center - (l.getBoundingClientRect().top + l.offsetHeight/2));
-                l.classList.remove('active-line');
-                if(dist < minDist) { minDist = dist; closest = l; }
-            });
-            if(closest && minDist < 300) closest.classList.add('active-line');
-        }
-        function saveSettings() { localStorage.setItem('stage_viewMode', state.viewMode); localStorage.setItem('stage_fontIndex', state.fontIndex); localStorage.setItem('stage_scrollSpeed', document.getElementById('scroll-speed').value); }
-        function updateSpeed() { state.scrollSpeed = document.getElementById('scroll-speed').value; saveSettings(); if(scrollInterval) { toggleAutoScroll(); toggleAutoScroll(); } }
-        
-        function cycleFontSize() { 
-            state.fontIndex = (state.fontIndex + 1) % fontSizes.length; 
-            saveSettings(); 
-            if(state.viewMode === 'scroll') renderizarScroll();
-            else if(state.viewMode === 'slide') renderizarSlide();
-            else renderizarLeitura();
-        }
-        function mudarTom(d) { 
-            state.tomIndex = (state.tomIndex + d + 12) % 12; 
-            if(state.viewMode === 'scroll') renderizarScroll();
-            else if(state.viewMode === 'slide') renderizarSlide();
-            else renderizarLeitura();
-        }
-        
-        // --- LÓGICA DE ÁUDIO E SINCRONIZAÇÃO DE ÍCONES ---
-        function updatePlayIcons(state) {
-            const icons = document.querySelectorAll('#btn-play-music i, #reading-play-icon');
-            icons.forEach(icon => {
-                icon.className = `fas fa-${state}`;
-            });
-        }
-
-        function carregarMidia() {
-            if(hino.audioUrl) { 
-                playerType = 'audio'; 
-                const aud = document.getElementById('audio-player'); 
-                aud.src = hino.audioUrl; 
-                aud.ontimeupdate = updateProgress; 
-                aud.onended = () => updatePlayIcons('redo'); 
-            } 
-            else if (hino.videoID) { 
-                playerType = 'youtube'; 
-                if(!window.YT) { 
-                    var tag = document.createElement('script'); 
-                    tag.src = "https://www.youtube.com/iframe_api"; 
-                    document.head.appendChild(tag); 
-                } else {
-                    onYouTubeIframeAPIReady(); 
-                }
-            }
-        }
-        
-        function onYouTubeIframeAPIReady() { 
-            ytPlayerObj = new YT.Player('yt-player', { 
-                height:'0', width:'0', videoId:hino.videoID, events:{'onStateChange':onYtState} 
-            }); 
-        }
-        
-        function toggleMusic() {
-            if(playerType === 'audio') { 
-                const aud = document.getElementById('audio-player'); 
-                if(aud.ended) { aud.currentTime = 0; aud.play(); updatePlayIcons('pause'); } 
-                else if(aud.paused) { aud.play(); updatePlayIcons('pause'); } 
-                else { aud.pause(); updatePlayIcons('play'); } 
-            } 
-            else if (playerType === 'youtube' && ytPlayerObj) { 
-                const s = ytPlayerObj.getPlayerState(); 
-                if(s === 0) { ytPlayerObj.seekTo(0); ytPlayerObj.playVideo(); } 
-                else if(s === 1) ytPlayerObj.pauseVideo(); 
-                else ytPlayerObj.playVideo(); 
-            }
-        }
-        
-        function updateProgress() {
-            let cur=0, dur=0;
-            if(playerType === 'audio') { 
-                const a = document.getElementById('audio-player'); 
-                cur=a.currentTime; dur=a.duration; 
-            } else if(playerType==='youtube' && ytPlayerObj && ytPlayerObj.getCurrentTime) { 
-                cur=ytPlayerObj.getCurrentTime(); dur=ytPlayerObj.getDuration(); 
-            }
-            if(dur>0) { 
-                document.getElementById('progress-bar').style.width = ((cur/dur)*100) + "%"; 
-                document.getElementById('time-display').innerText = formatTime(cur) + " / " + formatTime(dur); 
-            }
-        }
-        
-        setInterval(() => { if(playerType === 'youtube') updateProgress(); }, 1000);
-        
-        function onYtState(e) { 
-            if(e.data === 1) updatePlayIcons('pause'); 
-            else if (e.data === 0) updatePlayIcons('redo'); 
-            else updatePlayIcons('play'); 
-        }
-        
-        function seekAudio(e) { 
-            const rect = e.currentTarget.getBoundingClientRect(); 
-            const perc = (e.clientX - rect.left) / rect.width; 
-            if(playerType === 'audio') document.getElementById('audio-player').currentTime = perc * document.getElementById('audio-player').duration; 
-            else if (playerType === 'youtube') ytPlayerObj.seekTo(perc * ytPlayerObj.getDuration()); 
-        }
-        
-        function formatTime(s) { const m=Math.floor(s/60), sec=Math.floor(s%60); return m+":"+(sec<10?"0"+sec:sec); }
-        function iniciarMetronomo(bpm) { const ms = 60000 / bpm, luz = document.getElementById('visual-metronome'); setInterval(() => { luz.classList.add('flash'); setTimeout(()=>luz.classList.remove('flash'),100); }, ms); }
-        
-        document.addEventListener('keydown', (e) => { 
-            if(e.code === 'Space') { e.preventDefault(); toggleMusic(); } 
-            if(e.code === 'ArrowRight') nextSlide(); 
-            if(e.code === 'ArrowLeft') prevSlide(); 
-            if(e.code === 'Enter') toggleAutoScroll(); 
-            if(e.key.toLowerCase() === 'c') toggleCifras();
-        });
-    </script>
+/* Não deixa a tela do celular apagar durante o louvor */
+const acesa = () => document.visibilityState === "visible" && navigator.wakeLock?.request("screen").catch(() => {});
+acesa(); document.addEventListener("visibilitychange", acesa);
+</script>
 </body>
 </html>
