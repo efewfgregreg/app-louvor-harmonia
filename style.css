@@ -310,3 +310,6 @@ dialog[open]{animation:sobe .2s ease-out}
 .passos{margin:0;padding:6px 14px 6px 32px;color:var(--txt2);font-size:15px;display:grid;gap:6px}
 .passos li::marker{color:var(--cor);font-weight:800}
 .grupos i{font-size:12px;margin-right:4px}
+.projecao main{max-width:760px;margin:0 auto;padding-bottom:40px}
+.projecao .destaque{margin:0 0 12px}.projecao .destaque>h2{font-size:24px}.projecao .lista li{margin:0;padding:0}.projecao .lista .bt{font-size:14px;padding:0 12px}.projecao .passos{padding-top:16px}.projecao a.bt{text-decoration:none;color:inherit}.projecao .sub{margin-top:20px}.projecao .lista{margin-bottom:24px}
+#menu-corpo .op+.nota{padding:0 10px 10px 49px;margin-top:-6px}

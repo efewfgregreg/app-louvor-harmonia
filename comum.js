@@ -72,3 +72,22 @@ function paraHolyrics(lista) {
     return m;
   }).filter(m => m.lyrics.paragraphs.length);
 }
+const arquivoHolyrics = (m, c) => new File([JSON.stringify(m, null, 2)], `Holyrics ${c.data.split("-").reverse().join("-")}.json`, { type: "application/json" });
+// Onde o celular deixa, abre direto a tela de compartilhar; senão, baixa o arquivo
+async function entregarArquivo(f, soBaixar) {
+  if (!soBaixar && navigator.canShare?.({ files: [f] })) { try { await navigator.share({ files: [f], title: f.name }); return "enviou"; } catch (e) { if (e.name === "AbortError") return "desistiu"; } }
+  const u = URL.createObjectURL(f), k = document.createElement("a"); k.href = u; k.download = f.name; document.body.append(k); k.click(); k.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000);
+  return "baixou";
+}
+// Letra limpa para colar em outro programa: sem cifra e com uma linha em branco entre as partes
+function letraLimpa(h) {
+  const t = ((temTexto(h.letraLeitura) ? h.letraLeitura : h.letra) || "").replace(/\r/g, "").replace(RE_ACORDE, "").replace(/^\s*---+\s*$/gm, "");
+  return semCabecalho(t.split("\n").map(l => l.replace(/\s+/g, " ").trim()), h).join("\n").replace(/\n{3,}/g, "\n\n").trim();
+}
+
+/* ---------- Datas ---------- */
+const dataDe = c => new Date(c.data + "T12:00");
+function quando(c) {
+  const d = dataDe(c), dia = d.toLocaleDateString("pt-BR", { weekday: "long" }), dm = d.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" });
+  return c.data === isoDia() ? "Hoje" : c.data === isoDia(1) ? "Amanhã" : dia[0].toUpperCase() + dia.slice(1) + ", " + dm;
+}

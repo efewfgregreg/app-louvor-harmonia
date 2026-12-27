@@ -20,7 +20,7 @@ const Dados = (() => {
   return {
     iniciar(aoMudar, aoErro) {
       firebase.auth().onAuthStateChanged(async u => {
-        if (!u) { location.href = "login.html"; return; }
+        if (!u) { const p = location.pathname.split("/").pop(); location.href = "login.html" + (p === "projecao.html" ? "?volta=" + encodeURIComponent(p + location.search) : ""); return; }
         let de = null; try { de = (await firebase.database().ref("acessos/" + u.uid).once("value")).val(); } catch {}
         dono = de?.dono || u.uid; admin = !de || de.admin === true;
         const d = { admin }, chegou = new Set();

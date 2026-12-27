@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Letras para o telão | Harmonia</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0d0f12">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Harmonia">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@400;600;700;800&family=Oswald:wght@500;600&display=swap">
+<link rel="stylesheet" href="style.css?v=5">
+</head>
+<body class="projecao">
+<main>
+  <header class="cab"><div><h1 id="p-nome">Letras para o telão</h1><p id="p-quando"></p></div></header>
+  <div id="p-corpo"><p class="nota">Carregando os hinos...</p></div>
+</main>
+<div id="avisos" aria-live="polite"></div>
+<!--DADOS-->
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
+<script src="comum.js?v=5"></script>
+<script src="dados.js?v=5"></script>
+<!--/DADOS-->
+<script>
+const $ = s => document.querySelector(s), idCulto = new URLSearchParams(location.search).get("culto") || "";
+const aviso = (t, o = {}) => { const d = document.createElement("div"); d.className = "aviso" + (o.erro ? " erro" : ""); d.textContent = t; $("#avisos").replaceChildren(d); setTimeout(() => d.remove(), 4000); };
+let hinos = [], culto = null;
+function desenhar({ musicas, cultos, membros }) {
+  culto = cultos[idCulto];
+  if (!culto) { $("#p-corpo").innerHTML = '<div class="vazio"><i class="fas fa-calendar-xmark"></i><h2>Este culto não existe mais</h2><p>Peça um link novo para quem montou a lista.</p></div>'; return; }
+  hinos = (culto.itens || []).filter(x => musicas[x.id]).map(x => ({ ...musicas[x.id], quem: membros[x.cantor]?.nome || "", tomCantor: musicas[x.id].tons?.[x.cantor] }));
+  $("#p-nome").textContent = culto.nome; $("#p-quando").textContent = quando(culto) + " às " + culto.hora;
+  const com = hinos.filter(h => slidesDe(h).length).length;
+  $("#p-corpo").innerHTML = (com ? `<section class="destaque"><h2>Holyrics</h2><p class="nome-culto">Baixe um arquivo com ${com === 1 ? "o hino" : "os " + com + " hinos"}, já dividido em slides.</p><button class="bt cheio largo" data-f="holyrics"><i class="fas fa-file-arrow-down"></i> Baixar arquivo do Holyrics</button>
+      <ol class="passos"><li>Baixe o arquivo no computador do telão.</li><li>No Holyrics, abra Músicas, Importar, Outros, Holyrics File JSON.</li><li>Escolha o arquivo e confirme.</li></ol></section>` : "")
+    + `<h2 class="sub">Hinos, na ordem do culto</h2><ul class="lista">${hinos.map((h, i) => `<li><span class="num">${i + 1}</span><span class="m"><span class="txt"><b>${esc(titulo(h.nome))}</b><small>${esc([titulo(h.artista), h.quem && "canta: " + h.quem].filter(Boolean).join(", "))}</small></span></span>${temTexto(letraLimpa(h)) ? `<button class="bt" data-f="copiar" data-i="${i}"><i class="fas fa-copy"></i> Copiar letra</button>` : '<small class="nota">Sem letra</small>'}</li>`).join("") || '<li class="vazio"><p>Este culto ainda não tem hinos.</p></li>'}</ul>
+      <section class="destaque"><h2>Lyric Lab</h2><p class="nome-culto">Para fazer vídeos com fundo e letra animada. Copie a letra de um hino aqui em cima, abra o site, coloque o nome da música e cole.</p><a class="bt largo" href="https://lyric.jonatan.dev.br/app" target="_blank" rel="noopener"><i class="fas fa-film"></i> Abrir o Lyric Lab</a></section>`;
+}
+document.addEventListener("click", async e => {
+  const b = e.target.closest("[data-f]"); if (!b) return;
+  if (b.dataset.f === "holyrics") { await entregarArquivo(arquivoHolyrics(paraHolyrics(hinos), culto), true); aviso("Arquivo baixado."); }
+  else { const h = hinos[b.dataset.i]; try { await navigator.clipboard.writeText(letraLimpa(h)); aviso("Letra copiada: " + titulo(h.nome) + "."); } catch { aviso("O navegador não deixou copiar.", { erro: true }); } }
+});
+Dados.iniciar(desenhar, () => aviso("Não consegui abrir os hinos. Confira a internet.", { erro: true }));
+</script>
+</body>
+</html>

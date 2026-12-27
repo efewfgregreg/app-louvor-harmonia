@@ -173,10 +173,11 @@
         let isLoginMode = true;
 
         // Verifica se já está logado
+        const volta = new URLSearchParams(location.search).get('volta') || ''; // só volta para a página da projeção
         firebase.auth().onAuthStateChanged((user) => {
             if (user) {
                 showToast("Bem-vindo de volta!", "success");
-                setTimeout(() => window.location.href = 'index.html', 1000);
+                setTimeout(() => window.location.href = /^projecao\.html\?culto=[\w%-]+$/.test(volta) ? volta : 'index.html', 1000);
             }
         });
 

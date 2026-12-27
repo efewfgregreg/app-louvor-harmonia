@@ -39,11 +39,6 @@ const gruposDe = id => Object.keys(grupos).filter(g => grupos[g].membros?.[id]);
 const proximo = () => proximos()[0];
 const noCulto = (c, id) => !!c?.itens.some(x => x.id === id);
 const hinosDo = c => c.itens.filter(x => musicas[x.id]).map(x => ({ ...musicas[x.id], id: x.id, cantor: membros[x.cantor] ? x.cantor : "" }));
-const dataDe = c => new Date(c.data + "T12:00");
-function quando(c) {
-  const d = dataDe(c), dia = d.toLocaleDateString("pt-BR", { weekday: "long" }), dm = d.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" });
-  return c.data === isoDia() ? "Hoje" : c.data === isoDia(1) ? "Amanhã" : dia[0].toUpperCase() + dia.slice(1) + ", " + dm;
-}
 // O tom do cantor vale mais que o tom geral da música
 const tomDe = (h, quem) => lerTom(h.tons?.[quem]) || lerTom(h.tom) || (h.tom || "").trim();
 const cantores = () => Object.entries(membros).filter(([, m]) => m.canta).map(([id, m]) => ({ ...m, id })).sort((a, b) => a.nome.localeCompare(b.nome, "pt"));
@@ -282,7 +277,7 @@ function abrirPalco(ids, i = 0) {
   audio.pause(); yt?.pauseVideo?.(); pararMetronomo();
   filaPalco = { tipo: "fila", fila: l, indice: Math.max(0, i), cor: memoria.ler("tema_cor", "#00bcd4") };
   memoria.gravar("hino_atual", JSON.stringify(l[filaPalco.indice]));
-  const p = $("#palco"); p.src = "hino.html?v=3"; p.hidden = false; document.body.style.overflow = "hidden";
+  const p = $("#palco"); p.src = "hino.html?v=5"; p.hidden = false; document.body.style.overflow = "hidden";
   try { history.pushState({ palco: 1 }, ""); voltaPalco = true; } catch { voltaPalco = false; }
 }
 function fecharPalco() { const p = $("#palco"); if (p.hidden) return; p.hidden = true; p.src = "about:blank"; document.body.style.overflow = ""; }
@@ -325,6 +320,11 @@ function menuCantor(id, culto) {
   alvo = id; alvoCulto = culto; const h = musicas[id], a = cultos[culto].itens.find(x => x.id === id)?.cantor || "";
   const g = grupos[cultos[culto].grupo], do_ = cantores().filter(m => !g || g.membros?.[m.id] || m.id === a);
   menu(`<h2>Quem canta ${esc(titulo(h.nome))}?</h2>` + [...do_, { id: "", nome: "Sem cantor" }].map(m => { const t = lerTom(h.tons?.[m.id]); return op("por-cantor", m.id === a ? "fa-circle-check" : "fa-circle", m.nome, m.id === a ? "sel" : "", m.id ? `<small>${esc(t || "sem tom próprio")}</small>` : "").replace("<button", `<button data-membro="${esc(m.id)}"`); }).join("") + op("tons", "fa-microphone", "Mudar o tom de alguém") + op("nova-pessoa", "fa-user-plus", "Adicionar pessoa"));
+}
+const mandarZap = t => open("https://api.whatsapp.com/send?text=" + encodeURIComponent(t), "_blank", "noopener");
+function textoCulto(id, tons = true) {
+  const c = cultos[id];
+  return `*${c.nome}*\n${quando(c)} às ${c.hora}\n\n` + hinosDo({ itens: c.itens }).map((h, i) => { const q = membros[h.cantor]?.nome, tom = tomDe(h, h.cantor); return `${i + 1}. *${titulo(h.nome)}*${q ? ` - ${q}` : ""}${tom && tons ? ` (${tom})` : ""}`; }).join("\n");
 }
 let arqHolyrics = null, alvoMembro = null, alvoGrupo = null;
 function menuMembro(id) {
@@ -476,23 +476,18 @@ const ACOES = {
     if (!await perguntar({ titulo: `Apagar a pasta ${nomePasta(k)}?`, texto: l.length ? `As ${plural(l.length)} continuam no repertório, sem pasta.`.replace("As 1 música continuam", "A música dela continua") : "Ela está vazia.", sim: "Apagar pasta", ruim: true })) return;
     await apagarPasta(k); aviso("Pasta apagada.");
   },
-  "whatsapp": () => {
-    const c = cultos[cultoId], t = `*${c.nome}*\n${quando(c)} às ${c.hora}\n\n` + hinosDo({ itens: c.itens }).map((h, i) => { const q = membros[h.cantor]?.nome, tom = tomDe(h, h.cantor); return `${i + 1}. *${titulo(h.nome)}*${q ? ` - ${q}` : ""}${tom ? ` (${tom})` : ""}`; }).join("\n");
-    open("https://api.whatsapp.com/send?text=" + encodeURIComponent(t), "_blank", "noopener");
-  },
+  "whatsapp": () => menu("<h2>Enviar no WhatsApp</h2>" + op("zap-grupo", "fa-users", "Para o grupo de louvor") + '<p class="nota">Lista dos hinos, com quem canta e o tom.</p>' + op("zap-projecao", "fa-display", "Para quem cuida do telão") + '<p class="nota">Lista dos hinos e um link para baixar o arquivo do Holyrics e copiar as letras. A pessoa entra com o login do grupo.</p>'),
+  "zap-grupo": () => mandarZap(textoCulto(cultoId)),
+  "zap-projecao": () => mandarZap(textoCulto(cultoId, false) + "\n\nBaixe as letras para o telão aqui:\n" + new URL("projecao.html?culto=" + encodeURIComponent(cultoId), location.href).href),
   "holyrics": () => {
     const c = cultos[cultoId], l = hinosDo({ itens: c.itens }), m = paraHolyrics(l.map(h => ({ ...h, tomCantor: h.tons?.[h.cantor] }))), falta = l.length - m.length;
     if (!m.length) return aviso("Os hinos deste culto ainda não têm letra.", { erro: true });
-    arqHolyrics = new File([JSON.stringify(m, null, 2)], `Holyrics ${c.data.split("-").reverse().join("-")}.json`, { type: "application/json" });
+    arqHolyrics = arquivoHolyrics(m, c);
     menu(`<h2>Arquivo para o Holyrics</h2><p class="nota">${plural(m.length)} com a letra já dividida em slides.${falta ? ` ${plural(falta)} sem letra ${falta > 1 ? "ficaram" : "ficou"} de fora.` : ""}</p>`
       + `<button class="bt cheio largo" data-ac="holyrics-enviar"><i class="fas fa-file-arrow-down"></i> Gerar arquivo</button><h3>Quem recebe faz assim</h3><ol class="passos"><li>Salva o arquivo no computador da projeção.</li><li>No Holyrics, abre Músicas, Importar, Outros, Holyrics File JSON.</li><li>Escolhe o arquivo e confirma.</li></ol>`);
   },
   "holyrics-enviar": async () => {
-    const f = arqHolyrics;
-    // Onde o celular deixa, abre direto a tela de compartilhar; senão, baixa o arquivo
-    if (navigator.canShare?.({ files: [f] })) { try { return await navigator.share({ files: [f], title: f.name }); } catch (e) { if (e.name === "AbortError") return; } }
-    const u = URL.createObjectURL(f), k = document.createElement("a"); k.href = u; k.download = f.name; document.body.append(k); k.click(); k.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000);
-    aviso("Arquivo baixado. No WhatsApp, envie como documento.");
+    if (await entregarArquivo(arqHolyrics) === "baixou") aviso("Arquivo baixado. No WhatsApp, envie como documento.");
   },
   "loop-a": () => { loopA = pos(); loopB = null; pintarLoop(); },
   "loop-b": () => { if (loopA === null) return aviso("Marque o início primeiro."); const t = pos(); if (t <= loopA + .5) return aviso("O fim precisa vir depois do início."); loopB = t; pintarLoop(); irTempo(loopA); },
