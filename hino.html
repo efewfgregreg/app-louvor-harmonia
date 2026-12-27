@@ -56,6 +56,7 @@ footer{background:#121519;padding:10px 12px calc(10px + env(safe-area-inset-bott
 #n-slide{min-width:74px;text-align:center;font-weight:800}
 @media(max-width:759px){.f2{gap:8px}.f2 .g{flex:0 1 auto}.f2 .ic{width:34px}.f2 .g>span{min-width:32px}.f2 #vel{min-width:18px!important}}
 /* No telão, os botões somem depois de alguns segundos e voltam ao tocar ou mexer o mouse */
+.so-ler .modos,.so-ler footer{display:none}
 .telao header,.telao .modos,.telao footer{opacity:0;pointer-events:none}
 header,.modos,footer{transition:opacity .25s}
 .modo-slides header,.modo-slides .modos,.modo-slides footer{position:absolute;left:0;right:0;z-index:2}
@@ -80,6 +81,8 @@ header,.modos,footer{transition:opacity .25s}
   <div class="dir">
     <button class="ic" id="ant" aria-label="Música anterior"><i class="fas fa-backward-step"></i></button>
     <button class="ic" id="prox" aria-label="Próxima música"><i class="fas fa-forward-step"></i></button>
+    <button class="ic" id="maior" aria-label="Tamanho da letra"><i class="fas fa-text-height"></i></button>
+    <button class="ic" id="mais" aria-label="Mais opções: ouvir, rolagem, slides e tom"><i class="fas fa-sliders"></i></button>
     <button class="ic" id="cheia" aria-label="Tela cheia"><i class="fas fa-maximize"></i></button>
   </div>
 </header>
@@ -97,11 +100,11 @@ header,.modos,footer{transition:opacity .25s}
 </footer>
 <div style="position:fixed;width:1px;height:1px;opacity:0;pointer-events:none"><div id="yt"></div></div>
 <audio id="audio" preload="metadata"></audio>
-<script src="comum.js?v=5"></script>
+<script src="comum.js?v=6"></script>
 <script>
 const $ = id => document.getElementById(id), area = $("area"), audio = $("audio");
 const dentro = parent !== window;
-let fila = [], ind = 0, h = null, modo = memoria.ler("stage_viewMode", "scroll"), letra = +memoria.ler("stage_fontIndex", 1), vel = +memoria.ler("stage_scrollSpeed", 3);
+let fila = [], ind = 0, h = null, modo = dentro ? "reading" : memoria.ler("stage_viewMode", "scroll"), soLer = dentro, letra = +memoria.ler("stage_fontIndex", 1), vel = +memoria.ler("stage_scrollSpeed", 3);
 let passos = 0, slides = [], slide = 0, comCifra = true, rolando = null, yt = null, usandoYt = false;
 if (!["scroll", "slide", "reading"].includes(modo)) modo = "scroll";
 if (!(letra >= 0 && letra < 4)) letra = 1; if (!(vel >= 1 && vel <= 10)) vel = 3;
@@ -122,8 +125,9 @@ const TAM = { scroll: ["clamp(20px,3.4vmin + 6px,40px)", "clamp(24px,4.4vmin + 8
 function desenhar(manter) {
   if (!h) { area.innerHTML = `<div class="nada"><i class="fas fa-music"></i><h2>Nenhuma música aberta</h2><p>Escolha uma música na tela principal.</p></div>`; return; }
   const topo = area.scrollTop, t = fonte(modo === "reading"), tom = lerTom(h.tom);
-  document.body.className = (modo === "slide" ? "modo-slides " : "") + (comCifra ? "" : "sem-cifra");
+  document.body.className = (soLer ? "so-ler " : "") + (modo === "slide" ? "modo-slides " : "") + (comCifra ? "" : "sem-cifra");
   document.querySelectorAll("[data-modo]").forEach(b => { b.classList.toggle("on", b.dataset.modo === modo); b.setAttribute("aria-pressed", b.dataset.modo === modo); });
+  $("mais").hidden = !dentro; $("mais").classList.toggle("on", !soLer); $("maior").hidden = !soLer; $("cheia").hidden = soLer || !document.documentElement.requestFullscreen;
   $("nome").textContent = titulo(h.nome);
   $("info").textContent = (h.cantor ? h.cantor + " canta" : titulo(h.artista)) + (fila.length > 1 ? ` · ${ind + 1} de ${fila.length}` : "");
   $("ant").hidden = $("prox").hidden = fila.length < 2; $("ant").disabled = ind === 0; $("prox").disabled = ind === fila.length - 1;
@@ -189,7 +193,7 @@ setInterval(() => usandoYt && andar(), 500);
 /* ---------- Abrir e trocar de música ---------- */
 // Quando o culto já diz quem canta, as cifras abrem no tom dessa pessoa
 function passosDoCantor() { const a = lerTom(h?.tom), b = lerTom(h?.tomCantor); if (!a || !b) return 0; const d = (NOTAS.indexOf(b.replace("m", "")) - NOTAS.indexOf(a.replace("m", "")) + 12) % 12; return d > 6 ? d - 12 : d; }
-function abrir(i) { ind = i; h = fila[i] || null; passos = passosDoCantor(); slide = 0; pararRolagem(); if (h) prepararSom(); desenhar(); if (dentro && h) memoria.gravar("hino_atual", JSON.stringify(h)); }
+function abrir(i) { ind = i; h = fila[i] || null; passos = passosDoCantor(); slide = 0; pararRolagem(); if (h && !soLer) prepararSom(); desenhar(); if (dentro && h) memoria.gravar("hino_atual", JSON.stringify(h)); }
 function trocar(d) { if (fila[ind + d]) abrir(ind + d); }
 const cor = c => /^#[0-9a-f]{6}$/i.test(c || "") && document.documentElement.style.setProperty("--cor", c);
 function doArmazenamento() { try { const x = JSON.parse(memoria.ler("hino_atual", "null")); fila = x ? [x] : []; } catch { fila = []; } abrir(0); }
@@ -210,12 +214,13 @@ liga("v-", () => mudaVel(-1)); liga("v+", () => mudaVel(1));
 const mudaTom = d => { passos += d; if (Math.abs(passos) === 12) passos = 0; desenhar(true); };
 liga("tom-", () => mudaTom(-1)); liga("tom+", () => mudaTom(1));
 const mudaCifra = () => { comCifra = !comCifra; desenhar(true); }; liga("cifras", mudaCifra);
+liga("mais", () => { soLer = !soLer; if (soLer) { modo = "reading"; pararRolagem(); audio.pause(); yt?.pauseVideo?.(); } else prepararSom(); desenhar(true); acordar(); });
+$("maior").onclick = () => $("letra").click();
 liga("letra", () => { letra = (letra + 1) % 4; memoria.gravar("stage_fontIndex", letra); desenhar(true); });
 liga("cheia", () => { const d = document; (d.fullscreenElement ? d.exitFullscreen() : d.documentElement.requestFullscreen?.())?.catch?.(() => {}); });
-$("cheia").hidden = !document.documentElement.requestFullscreen;
 document.querySelector(".modos").onclick = e => { const m = e.target.dataset.modo; if (!m) return; modo = m; memoria.gravar("stage_viewMode", m); pararRolagem(); desenhar(); acordar(); };
 addEventListener("keydown", e => {
-  const t = { " ": tocar, ArrowRight: () => modo === "slide" && passarSlide(1), ArrowLeft: () => modo === "slide" && passarSlide(-1), PageDown: () => modo === "slide" ? passarSlide(1) : trocar(1), PageUp: () => modo === "slide" ? passarSlide(-1) : trocar(-1), Enter: () => modo === "scroll" && rolar(), c: mudaCifra, Escape: () => !document.fullscreenElement && $("sair").click() }[e.key];
+  const t = { " ": () => soLer ? area.scrollBy({ top: area.clientHeight * .8, behavior: "smooth" }) : tocar(), ArrowRight: () => modo === "slide" && passarSlide(1), ArrowLeft: () => modo === "slide" && passarSlide(-1), PageDown: () => modo === "slide" ? passarSlide(1) : trocar(1), PageUp: () => modo === "slide" ? passarSlide(-1) : trocar(-1), Enter: () => modo === "scroll" && rolar(), c: mudaCifra, Escape: () => !document.fullscreenElement && $("sair").click() }[e.key];
   if (!t || e.ctrlKey || e.metaKey || (e.target.tagName === "BUTTON" && (e.key === " " || e.key === "Enter"))) return; e.preventDefault(); t();
 });
 let some; function acordar() { document.body.classList.remove("telao"); clearTimeout(some); if (modo === "slide") some = setTimeout(() => modo === "slide" && document.body.classList.add("telao"), 3500); }

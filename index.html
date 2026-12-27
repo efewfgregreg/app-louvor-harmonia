@@ -13,7 +13,7 @@
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@400;600;700;800&family=Oswald:wght@500;600&display=swap">
-<link rel="stylesheet" href="style.css?v=5">
+<link rel="stylesheet" href="style.css?v=6">
 </head>
 <body>
 <div id="app">
@@ -23,6 +23,7 @@
       <button data-ver="inicio"><i class="fas fa-house"></i><span>Início</span></button>
       <button data-ver="musicas"><i class="fas fa-music"></i><span>Músicas</span></button>
       <button data-ver="cultos"><i class="fas fa-calendar-days"></i><span>Cultos</span></button>
+      <button data-ver="escalas"><i class="fas fa-people-group"></i><span>Escalas</span></button>
       <button data-ver="ensaio"><i class="fas fa-headphones"></i><span>Ensaio</span></button>
       <button data-ver="ajustes"><i class="fas fa-sliders"></i><span>Ajustes</span></button>
     </nav>
@@ -57,7 +58,12 @@
 
     <section class="ver" id="v-cultos" hidden></section>
 
+    <section class="ver" id="v-escalas" hidden></section>
+
     <section class="ver" id="v-ensaio" hidden>
+      <div id="ens"></div>
+      <div id="ens-tocar" hidden>
+      <header class="cab volta"><button class="ic" data-ac="ens-voltar" aria-label="Voltar"><i class="fas fa-arrow-left"></i></button><h1>Ouvir e repetir</h1></header>
       <div id="ensaio-vazio" class="vazio"><i class="fas fa-headphones"></i><h2>Nenhuma música tocando</h2><p>Escolha uma música na lista para ensaiar com repetição de trecho, velocidade e metrônomo.</p><button class="bt cheio" data-ver="musicas">Escolher música</button></div>
       <div id="ensaio" hidden>
         <div class="agora">
@@ -84,6 +90,7 @@
             <button class="link" data-ac="bpm-salvar">Guardar este BPM na música</button></div>
         </div>
       </div>
+      </div>
     </section>
 
     <section class="ver" id="v-ajustes" hidden>
@@ -102,7 +109,7 @@
 
   <footer id="player" hidden>
     <div class="p-fio"><i class="cheia"></i></div>
-    <button class="p-musica" data-ver="ensaio" aria-label="Abrir ensaio"><span class="capa" id="p-capa"></span><span class="txt"><b id="p-nome"></b><small id="p-artista"></small></span><span class="tom" id="p-tom"></span></button>
+    <button class="p-musica" data-ac="ouvir-tela" aria-label="Abrir ensaio"><span class="capa" id="p-capa"></span><span class="txt"><b id="p-nome"></b><small id="p-artista"></small></span><span class="tom" id="p-tom"></span></button>
     <div class="p-meio">
       <div class="transporte">
         <button class="ic so-pc" data-ac="aleatorio" aria-label="Ordem aleatória"><i class="fas fa-shuffle"></i></button>
@@ -119,10 +126,13 @@
     </div>
   </footer>
 
+  <div id="gravador" hidden></div>
+
   <nav class="baixo so-cel" aria-label="Principal">
     <button data-ver="inicio"><i class="fas fa-house"></i>Início</button>
     <button data-ver="musicas"><i class="fas fa-music"></i>Músicas</button>
     <button data-ver="cultos"><i class="fas fa-calendar-days"></i>Cultos</button>
+    <button data-ver="escalas"><i class="fas fa-people-group"></i>Escalas</button>
     <button data-ver="ensaio"><i class="fas fa-headphones"></i>Ensaio</button>
     <button data-ver="ajustes"><i class="fas fa-sliders"></i>Ajustes</button>
   </nav>
@@ -161,6 +171,14 @@
 
 <dialog id="d-culto"><form id="form-culto" novalidate><h2 id="c-titulo"></h2><label>Nome do culto<input id="c-nome" autocomplete="off" placeholder="Culto da Família"></label><div class="dupla"><label>Data<input id="c-data" type="date"></label><label>Hora<input id="c-hora" type="time"></label></div><label>Grupo<select id="c-grupo"></select></label><footer><button type="button" class="bt" data-ac="fechar-culto">Cancelar</button><button class="bt cheio">Salvar</button></footer></form></dialog>
 
+<dialog id="d-cifra" class="grande"><form id="form-cifra" novalidate><header><h2 id="ci-nome"></h2><button type="button" class="ic" data-ac="ci-fechar" aria-label="Fechar"><i class="fas fa-xmark"></i></button></header>
+  <div class="transpor"><label>Tom que eu toco <select id="ci-tom"></select></label><button type="button" class="bt" data-ac="ci-" aria-label="Baixar meio tom">− ½</button><button type="button" class="bt" data-ac="ci+" aria-label="Subir meio tom">+ ½</button></div>
+  <button type="button" class="bt" id="ci-usar" data-ac="ci-usar">Usar a cifra que já está no hino</button>
+  <textarea id="ci-texto" class="mono" maxlength="20000" wrap="off" aria-label="Cifra" placeholder="Cole ou escreva a cifra aqui.&#10;&#10;C        G&#10;Os acordes ficam em cima da letra"></textarea><footer><button type="button" class="bt" data-ac="ci-fechar">Cancelar</button><button class="bt cheio">Salvar</button></footer></form></dialog>
+
+<dialog id="d-mes" class="grande"><form id="form-mes" novalidate><header><h2 id="mes-titulo"></h2><button type="button" class="ic" data-ac="mes-fechar" aria-label="Fechar"><i class="fas fa-xmark"></i></button></header>
+  <div id="mes-linhas"></div><footer><button type="button" class="bt" data-ac="mes-fechar">Cancelar</button><button class="bt cheio" id="mes-ok">Criar cultos</button></footer></form></dialog>
+
 <dialog id="d-ok"><form method="dialog"><h2 id="ok-titulo"></h2><p id="ok-texto"></p><input id="ok-campo" autocomplete="off" hidden><footer><button class="bt" value="nao" formnovalidate>Cancelar</button><button class="bt cheio" id="ok-sim" value="sim"></button></footer></form></dialog>
 
 <iframe id="palco" title="Palco" allow="fullscreen; autoplay; screen-wake-lock" hidden></iframe>
@@ -172,9 +190,11 @@
 <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
 <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
 <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
-<script src="comum.js?v=5"></script>
-<script src="dados.js?v=5"></script>
+<script src="comum.js?v=6"></script>
+<script src="dados.js?v=6"></script>
 <!--/DADOS-->
-<script src="app.js?v=5"></script>
+<script src="ensaio.js?v=6"></script>
+<script src="escala.js?v=6"></script>
+<script src="app.js?v=6"></script>
 </body>
 </html>

@@ -1,5 +1,4 @@
-const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
-let musicas = {}, pastas = {}, cultos = {}, membros = {}, grupos = {}, admin = false, cultoId = null, carregou = false;
+let musicas = {}, pastas = {}, cultos = {}, membros = {}, grupos = {}, ensaios = {}, fixos = {}, admin = false, cultoId = null, carregou = false;
 let filtro = memoria.ler("filtro_harmonia", "todos"), ordem = memoria.ler("ordem_harmonia", "nome"), tela = "inicio";
 let eu = memoria.ler("quem_sou", ""), grupo = memoria.ler("grupo_harmonia", "");   // escolhas guardadas em cada celular
 if (filtro === "setlist") filtro = "todos";
@@ -82,8 +81,8 @@ const selo = h => `<span class="tom">${esc(lerTom(h.tom) || (h.tom || "").trim()
 function linha(h) {
   const no = noCulto(proximo(), h.id), t = no ? "Tirar do próximo culto" : "Colocar no próximo culto";
   return `<li data-id="${esc(h.id)}" class="${h.id === atual ? "tocando" : ""}">
-    <button class="m" data-ac="tocar-esta">${capa(h)}<span class="txt"><b>${esc(titulo(h.nome))}</b><small>${esc(titulo(h.artista) || "Artista não informado")}</small></span>${selo(h)}</button>
-    <button class="ic so-pc" data-ac="palco-esta" title="Abrir a letra" aria-label="Abrir a letra"><i class="fas fa-align-left"></i></button>
+    <button class="m" data-ac="palco-esta">${capa(h)}<span class="txt"><b>${esc(titulo(h.nome))}</b><small>${esc(titulo(h.artista) || "Artista não informado")}</small></span>${selo(h)}</button>
+    <button class="ic so-pc" data-ac="tocar-esta" title="Ouvir" aria-label="Ouvir"><i class="fas fa-play"></i></button>
     ${pode() ? `<button class="ic ${no ? "on" : ""}" data-ac="setlist" title="${t}" aria-label="${t}"><i class="fas ${no ? "fa-circle-check" : "fa-circle-plus"}"></i></button>` : ""}
     <button class="ic" data-ac="menu" aria-label="Mais opções"><i class="fas fa-ellipsis-vertical"></i></button></li>`;
 }
@@ -107,7 +106,7 @@ function desenharInicio() {
   $("#v-inicio").innerHTML = `<header class="cab"><h1>${m ? "Olá, " + esc(m.nome.split(" ")[0]) : "Harmonia"}</h1></header>` + seletorGrupo()
     + (m || !Object.keys(membros).length ? "" : `<button class="quem-sou" data-ac="quem-sou"><i class="fas fa-user"></i><span><b>Quem é você?</b>Escolha o seu nome para destacar os hinos que você canta.</span><i class="fas fa-chevron-right"></i></button>`)
     + (c ? `<section class="destaque"><p class="q">${esc(hoje ? "Hoje" : quando(c))} às ${esc(c.hora)}</p><h2>${hoje ? "Hinos de hoje" : "Próximo culto"}</h2><p class="nome-culto">${esc(c.nome)}${c.grupo ? ", " + esc(nomeGrupo(c.grupo)) : ""}</p>
-        <ul class="lista">${l.map((h, i) => linhaCulto(h, i, c)).join("") || `<li class="vazio"><p>${pode() ? "Este culto ainda não tem hinos." : "Os hinos ainda não foram escolhidos."}</p></li>`}</ul>
+        <ul class="lista">${l.map((h, i) => linhaCulto(h, i, c)).join("") || `<li class="vazio"><p>${pode() ? "Este culto ainda não tem hinos." : "Os hinos ainda não foram escolhidos."}</p></li>`}</ul>${equipeDe(c).length ? `<div class="esc-ini">${linhasEscala(c)}</div>` : ""}
         <div class="acoes">${l.length ? `<button class="bt cheio" data-ac="letras-culto" data-culto="${esc(c.id)}"><i class="fas fa-align-left"></i> Abrir as letras</button>` : ""}<button class="bt" data-ac="abrir-culto" data-culto="${esc(c.id)}">${pode() ? "Montar culto" : "Ver culto"}</button></div></section>`
       : `<div class="vazio"><i class="fas fa-calendar-plus"></i><h2>Nenhum culto marcado</h2><p>${pode() ? "Crie o próximo culto e escolha os hinos. As letras vão abrir por aqui." : "Quando o próximo culto for criado, os hinos aparecem aqui."}</p>${pode() ? '<button class="bt cheio" data-ac="novo-culto">Criar culto</button>' : ""}</div>`)
     + (proximos().length > 1 ? `<h2 class="sub">Depois</h2>${proximos().slice(1, 4).map(cartaoCulto).join("")}` : "");
@@ -133,7 +132,7 @@ function desenharCultos() {
 function desenharEquipe() {
   const l = Object.entries(membros).sort((a, b) => a[1].nome.localeCompare(b[1].nome, "pt")), linha = (ac, attr, t, s) => { const x = `<span class="txt"><b>${esc(t)}</b><small>${esc(s)}</small></span>`; return admin ? `<button class="membro" data-ac="${ac}" ${attr}>${x}<i class="fas fa-chevron-right"></i></button>` : `<div class="membro">${x}</div>`; };
   $("#grupos").innerHTML = Object.entries(grupos).map(([k, g]) => { const n = Object.keys(g.membros || {}).filter(m => membros[m]).length, r = membros[g.lider]?.nome; return linha("grupo", `data-grupo="${esc(k)}"`, g.nome, (n === 1 ? "1 pessoa" : n + " pessoas") + (r ? `, responsável: ${r}` : "")); }).join("") || '<p>Nenhum grupo criado.</p>';
-  $("#equipe").innerHTML = l.map(([id, m]) => linha("membro", `data-membro="${esc(id)}"`, m.nome + (id === eu ? " (você)" : ""), [gruposDe(id).map(nomeGrupo).join(" e ") || "Sem grupo", m.canta ? "canta" : ""].filter(Boolean).join(", "))).join("");
+  $("#equipe").innerHTML = l.map(([id, m]) => linha("membro", `data-membro="${esc(id)}"`, m.nome + (id === eu ? " (você)" : ""), [gruposDe(id).map(nomeGrupo).join(" e ") || "Sem grupo", m.canta ? "canta" : "", ...Object.values(m.toca || {}).map(x => x.toLowerCase())].filter(Boolean).join(", "))).join("");
   $("#acesso").textContent = admin ? "Você entrou como administrador. Quem entra com o login do grupo vê tudo, mas não muda nem apaga." : "Você entrou com o login do grupo. Para mudar ou apagar algo, fale com um administrador.";
   $("#sou").textContent = membros[eu] ? membros[eu].nome : "Escolher o meu nome";
 }
@@ -153,7 +152,7 @@ function desenhar() {
     ? `<li class="vazio"><i class="fas fa-search"></i><h2>Nada encontrado</h2><p>Tente outra palavra do nome, do artista ou da letra.</p></li>`
     : `<li class="vazio"><i class="fas fa-music"></i><h2>Nenhuma música aqui</h2><p>${todas.length ? "Use os três pontos de uma música para trazê-la para esta pasta." : "Cadastre a primeira música do seu repertório."}</p></li>`);
 
-  desenharInicio(); desenharCultos(); desenharEquipe(); if ($("#d-escolher").open) desenharEscolha();
+  desenharInicio(); desenharCultos(); desenharEquipe(); desenharEnsaio(); desenharEscalas(); if ($("#d-escolher").open) desenharEscolha();
   $("#sel-musicas").innerHTML = seletorGrupo();
 
   $("#pastas-ajuste").innerHTML = Object.keys(pastas).map(k => `<div class="pasta-l" data-pasta="${esc(k)}"><span>${esc(nomePasta(k))}<small>${esc([nomeGrupo(pastas[k].grupo), plural(conta(k))].filter(Boolean).join(", "))}</small></span>${pode() ? `<button class="ic" data-ac="menu-pasta" aria-label="Opções da pasta"><i class="fas fa-ellipsis-vertical"></i></button>` : ""}</div>`).join("") || "<p>Nenhuma pasta criada.</p>";
@@ -166,6 +165,7 @@ function desenhar() {
 const FALTAS = { tom: h => !lerTom(h.tom), letra: h => !(h.letra || "").trim() && !(h.letraLeitura || "").trim(), pasta: semPasta };
 
 function mostrarTela() {
+  pintarGravador();
   $$(".ver").forEach(v => v.hidden = v.id !== "v-" + tela);
   $$(".menu [data-ver],.baixo [data-ver]").forEach(b => { b.classList.toggle("on", b.dataset.ver === tela); b.toggleAttribute("aria-current", b.dataset.ver === tela); });
   $(".flutua").hidden = tela !== "musicas" || !pode();
@@ -277,7 +277,7 @@ function abrirPalco(ids, i = 0) {
   audio.pause(); yt?.pauseVideo?.(); pararMetronomo();
   filaPalco = { tipo: "fila", fila: l, indice: Math.max(0, i), cor: memoria.ler("tema_cor", "#00bcd4") };
   memoria.gravar("hino_atual", JSON.stringify(l[filaPalco.indice]));
-  const p = $("#palco"); p.src = "hino.html?v=5"; p.hidden = false; document.body.style.overflow = "hidden";
+  const p = $("#palco"); p.src = "hino.html?v=6"; p.hidden = false; document.body.style.overflow = "hidden";
   try { history.pushState({ palco: 1 }, ""); voltaPalco = true; } catch { voltaPalco = false; }
 }
 function fecharPalco() { const p = $("#palco"); if (p.hidden) return; p.hidden = true; p.src = "about:blank"; document.body.style.overflow = ""; }
@@ -295,7 +295,7 @@ function menu(html) { $("#menu-corpo").innerHTML = html; if (!$("#d-menu").open)
 function menuMusica(id, b) {
   const h = musicas[id], c = b?.closest("[data-culto]")?.dataset.culto; alvo = id; alvoCulto = c || null;
   menu(`<header>${capa(h)}<span class="txt"><b>${esc(titulo(h.nome))}</b><small>${esc(titulo(h.artista))}</small></span>${selo(h)}</header>`
-    + op(c ? "letra-culto" : "palco-esta", "fa-align-left", "Abrir a letra") + (c ? op("tocar-esta", "fa-play", "Ouvir") : "") + op("tons", "fa-microphone", "Tom de cada cantor")
+    + op(c ? "letra-culto" : "palco-esta", "fa-align-left", "Abrir a letra") + op("tocar-esta", "fa-play", "Ouvir") + op("ensaiar", "fa-headphones", "Ensaiar este hino") + op("tons", "fa-microphone", "Tom de cada cantor")
     + (c ? op("tirar", "fa-circle-minus", "Tirar deste culto") : pode() ? op("em-culto", "fa-calendar-plus", "Colocar em um culto") : "")
     + (pode() ? op("mover", "fa-folder", "Mudar de pasta", "", `<small>${esc(nomePasta(h.categoria) || "Sem pasta")}</small>`) + op("editar", "fa-pen", "Editar") : "")
     + (pode() ? op("excluir", "fa-trash", "Excluir música", "apaga") : ""));
@@ -329,7 +329,7 @@ function textoCulto(id, tons = true) {
 let arqHolyrics = null, alvoMembro = null, alvoGrupo = null;
 function menuMembro(id) {
   alvoMembro = id; const m = membros[id], l = (k, t, s, v) => `<label class="poder"><span><b>${esc(t)}</b><small>${s}</small></span><input type="checkbox" role="switch" data-poder="${esc(k)}" ${v ? "checked" : ""}></label>`;
-  menu(`<h2>${esc(m.nome)}</h2>` + l("canta", "Canta", "Aparece na lista de cantores.", m.canta) + (Object.keys(grupos).length ? "<h3>Grupos desta pessoa</h3>" + Object.entries(grupos).map(([k, g]) => l(k, g.nome, "", g.membros?.[id])).join("") : "")
+  menu(`<h2>${esc(m.nome)}</h2>` + l("canta", "Canta", "Aparece na lista de cantores.", m.canta) + `<h3>O que esta pessoa toca ou faz</h3><div class="toca">${Object.entries({ ...FUNCOES, ...m.toca }).map(([k, t]) => `<button data-ac="toca" data-k="${esc(k)}" class="${m.toca?.[k] ? "on" : ""}" aria-pressed="${!!m.toca?.[k]}">${esc(t)}</button>`).join("")}<button data-ac="toca-outro"><i class="fas fa-plus"></i> Outro</button></div>` + (Object.keys(grupos).length ? "<h3>Grupos desta pessoa</h3>" + Object.entries(grupos).map(([k, g]) => l(k, g.nome, "", g.membros?.[id])).join("") : "")
     + op("renomear-membro", "fa-pen", "Mudar nome") + op("tirar-membro", "fa-user-minus", "Tirar da equipe", "apaga"));
 }
 function menuGrupo(k) {
@@ -348,7 +348,7 @@ function menuOndeCulto(id) {
 
 /* ---------- Escolher hinos e criar culto ---------- */
 function desenharEscolha() {
-  const c = cultos[cultoId], q = busca($("#e-busca").value.trim()); if (!c) return $("#d-escolher").close();
+  const q = busca($("#e-busca").value.trim()), c = ens.escolhendo ? { itens: hinosEnsaio(ens.p) } : cultos[cultoId]; if (!c) return $("#d-escolher").close();
   const l = comId().filter(h => !q || busca(h.nome + " " + (h.artista || "")).includes(q)).sort((a, b) => a.nome.localeCompare(b.nome, "pt")), tem = new Set((c.itens || []).map(x => x.id));
   $("#e-lista").innerHTML = l.map(h => `<button type="button" class="esc-l ${tem.has(h.id) ? "on" : ""}" data-ac="marcar-hino" data-id="${esc(h.id)}" aria-pressed="${tem.has(h.id)}"><i class="fas ${tem.has(h.id) ? "fa-circle-check" : "fa-circle"}"></i><span class="txt"><b>${esc(titulo(h.nome))}</b><small>${esc(titulo(h.artista))}</small></span>${selo(h)}</button>`).join("") || '<p class="nota">Nada encontrado.</p>';
   $("#e-ok").textContent = tem.size ? `Pronto, ${plural(tem.size)}` : "Pronto";
@@ -435,8 +435,8 @@ const ACOES = {
     if (!await perguntar({ titulo: "Excluir este culto?", texto: `${c.nome}, ${quando(c)}. Os hinos continuam no repertório.`, sim: "Excluir", ruim: true })) return;
     await Dados.apagarCulto(id); aviso("Culto excluído.", { acao: "Desfazer", aoClicar: () => Dados.mudarCulto(id, c).catch(falhou) });
   },
-  "escolher-hinos": () => { $("#e-busca").value = ""; desenharEscolha(); $("#d-escolher").showModal(); $("#e-lista").scrollTop = 0; }, "fechar-escolha": () => $("#d-escolher").close(),
-  "marcar-hino": id => mudarItens(cultoId, l => l.some(x => x.id === id) ? l.filter(x => x.id !== id) : [...l, { id, cantor: "" }]),
+  "escolher-hinos": () => { ens.escolhendo = false; $("#e-busca").value = ""; desenharEscolha(); $("#d-escolher").showModal(); $("#e-lista").scrollTop = 0; }, "fechar-escolha": () => $("#d-escolher").close(),
+  "marcar-hino": id => ens.escolhendo ? escolherEnsaio(id) : mudarItens(cultoId, l => l.some(x => x.id === id) ? l.filter(x => x.id !== id) : [...l, { id, cantor: "" }]),
   "setlist": async id => {
     const c = proximo(); if (!c) return formCulto(); const sai = noCulto(c, id);
     await mudarItens(c.id, l => sai ? l.filter(x => x.id !== id) : [...l, { id, cantor: "" }]); aviso(`${sai ? "Saiu de" : "Entrou em"} ${c.nome}, ${quando(c).toLowerCase()}.`);
@@ -445,7 +445,7 @@ const ACOES = {
   "por-em-culto": async (_, b) => { const c = b.dataset.culto, id = alvo; if (noCulto(cultos[c], id)) return aviso("Este hino já está nesse culto."); await mudarItens(c, l => [...l, { id, cantor: "" }]); aviso(`Entrou em ${cultos[c].nome}.`); },
   "tirar": async (_, b) => { await mudarItens(cultoDe(b), l => l.filter(x => x.id !== alvo)); aviso("Saiu deste culto."); },
   "cantor": (id, b) => menuCantor(id, cultoDe(b)), "tons": menuTons, "pronto": () => {},
-  "por-cantor": async (_, b) => { const m = b.dataset.membro, id = alvo, c = alvoCulto; await mudarItens(c, l => l.map(x => x.id === id ? { ...x, cantor: m } : x)); if (m && !lerTom(musicas[id].tons?.[m])) aviso(`${membros[m].nome} ainda não tem tom neste hino.`, { acao: "Colocar", aoClicar: () => menuTons(id) }); },
+  "por-cantor": async (_, b) => { const m = b.dataset.membro, id = alvo, c = alvoCulto; await Dados.mudarCulto(c, { itens: cultos[c].itens.map(x => x.id === id ? { ...x, cantor: m } : x), ...(m && !equipeDe(cultos[c]).some(x => x.m === m && x.f === "canta") && { equipe: [...equipeDe(cultos[c]), { m, f: "canta" }] }) }); if (m && !lerTom(musicas[id].tons?.[m])) aviso(`${membros[m].nome} ainda não tem tom neste hino.`, { acao: "Colocar", aoClicar: () => menuTons(id) }); },
   "membro": (_, b) => menuMembro(b.dataset.membro),
   "tirar-membro": async () => { const m = alvoMembro; if (await perguntar({ titulo: `Tirar ${membros[m].nome} da equipe?`, texto: "Os tons dela ficam guardados nos hinos.", sim: "Tirar", ruim: true })) { await Dados.tirarMembro(m); aviso("Saiu da equipe."); } },
   "convidar": () => open("https://api.whatsapp.com/send?text=" + encodeURIComponent("Este é o Harmonia, o aplicativo do nosso grupo de louvor. Entre com o e-mail e a senha do grupo:\n" + Dados.convite()), "_blank", "noopener"),
@@ -498,6 +498,7 @@ const ACOES = {
   "metronomo": () => metro ? pararMetronomo() : ligarMetronomo(),
   "transpor-": () => transporForm(-1), "transpor+": () => transporForm(1),
   "copiar-letra": async () => { const de = $("#f-leitura").value.trim(); if (!de) return aviso("A aba Letra está vazia."); if ($("#f-letra").value.trim() && !await perguntar({ titulo: "Trocar o texto daqui?", texto: "O que está neste campo será substituído pela letra.", sim: "Trocar" })) return; $("#f-letra").value = de.replace(/\r/g, "").replace(/\n\s*\n/g, "\n---\n"); },
+  ...ACOES_ENSAIO, ...ACOES_ESCALA,
   "sair": async () => { if (await perguntar({ titulo: "Sair da conta?", sim: "Sair" })) Dados.sair(); }
 };
 function transporForm(p) {
@@ -511,12 +512,12 @@ document.addEventListener("click", async e => {
   if (ab) return aba(ab);
   if (cor) return definirCor(cor);
   if (v) return definirVeloc(+v);
-  if (ver) { if (ver === "cultos") cultoId = null; alvoCulto = null; return irPara(ver); }
+  if (ver) { if (ver === "cultos") cultoId = null; if (ver === "ensaio") ens.p = ens.h = null, ens.tocar = false; alvoCulto = null; return irPara(ver); }
   if (f !== undefined) { filtro = f; memoria.gravar("filtro_harmonia", f); $("#busca").value = ""; return irPara("musicas"); }
   if (falta) return menu(`<h2>Sem ${falta}</h2>` + (comId().filter(FALTAS[falta]).map(h => op("editar", "fa-pen", titulo(h.nome)).replace("<button", `<button data-id="${esc(h.id)}"`)).join("") || "<p style='padding:10px'>Tudo certo por aqui.</p>"));
   if (!ACOES[ac]) return;
   const id = b.dataset.id || b.closest("li[data-id]")?.dataset.id || alvo;
-  if ($("#d-menu").open && !/^(mover|tons|cantor|em-culto|membro|no-grupo)$/.test(ac)) $("#d-menu").close();
+  if ($("#d-menu").open && !/^(mover|tons|cantor|em-culto|membro|no-grupo|toca|toca-outro|esc-por|esc-outros|esc-copiar)$/.test(ac)) $("#d-menu").close();
   try { await ACOES[ac](id, b); } catch (x) { falhou(x); }
 });
 $("#busca").oninput = desenhar;
@@ -526,4 +527,4 @@ addEventListener("resize", () => mostrarAtual());
 
 definirCor(memoria.ler("tema_cor", "#00bcd4")); definirVeloc(1);
 $("#lista").innerHTML = '<li class="esq"></li>'.repeat(7); mostrarTela();
-Dados.iniciar(d => { ({ musicas, pastas, cultos, membros, grupos, admin } = d); if (!grupos[grupo]) grupo = ""; carregou = true; desenhar(); }, falhou);
+Dados.iniciar(d => { ({ musicas, pastas, cultos, membros, grupos, ensaios, fixos, admin } = d); if (!grupos[grupo]) grupo = ""; carregou = true; desenhar(); }, falhou);
